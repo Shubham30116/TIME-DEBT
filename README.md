@@ -61,20 +61,12 @@ player has to think carefully before using any ability.
 | 10 Waves and Final Boss | ✅ Done |
 | Demo Login System | 🔄 Basic, will be improved |
 | UI Improvements | ⏳ Pending |
-| Sound Effects | ⏳ Pending |
+| Sound Effects | ✅ Done |
 | Leaderboard | ⏳ Pending |
 
 ---
 
-## 🔮 Future Plans
 
-- Improve the login system with proper authentication
-- Add more abilities and enemy types
-- Add a leaderboard to track high scores
-- Improve UI and animations
-- Add sound effects and background music
-
----
 
 > 📢 This project is still in progress and will be updated regularly.
 > No download needed, just open it in your browser and start playing.
