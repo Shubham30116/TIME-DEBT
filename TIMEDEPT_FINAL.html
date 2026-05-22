@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="description" content="TIME DEBT - Every action has a price. How long can you survive?">
+<meta name="theme-color" content="#0a0806">
+<meta property="og:title" content="TIME DEBT">
+<meta property="og:description" content="A survival game where every ability costs years of your life.">
+<title>TIME DEBT</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════
+   CSS VARIABLES & RESET
+══════════════════════════════════════ */
+:root {
+  --gold:#c9a84c; --gold-light:#f0d080; --gold-dark:#8a6a20; --gold-faint:rgba(201,168,76,0.08);
+  --crimson:#8b1a1a; --crimson-light:#c0392b; --crimson-glow:rgba(192,57,43,0.3);
+  --dark:#0a0806; --dark2:#110e0a; --dark3:#1a1510; --dark4:#221c14;
+  --parchment:#e8d5a3; --parchment-dark:#c4a96a; --parchment-dim:rgba(232,213,163,0.6);
+  --glow:rgba(201,168,76,0.35); --glow-strong:rgba(201,168,76,0.6);
+  --hp-green:#27ae60; --hp-orange:#e67e22; --hp-red:#e74c3c;
+  --blue-glow:rgba(100,160,255,0.4);
+  --shadow-card:0 20px 60px rgba(0,0,0,0.8), 0 4px 16px rgba(0,0,0,0.5);
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { font-size:16px; }
+body {
+  background:var(--dark);
+  color:var(--parchment);
+  font-family:'Crimson Pro', serif;
+  min-height:100vh;
+  overflow:hidden;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:none;
+}
+button { cursor:pointer; font-family:inherit; }
+input { font-family:inherit; }
+
+/* ══════════════════════════════════════
+   SKIN / THEME SELECTOR
+══════════════════════════════════════ */
+.skin-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:0.6rem; margin-top:0.5rem; }
+.skin-card {
+  border:1.5px solid var(--gold-dark); border-radius:10px;
+  padding:0.7rem 0.5rem; text-align:center; cursor:pointer;
+  transition:all 0.2s; background:rgba(255,255,255,0.03);
+}
+.skin-card:hover { border-color:var(--gold); background:rgba(201,168,76,0.1); transform:translateY(-2px); }
+.skin-card.active { border-color:var(--gold); background:rgba(201,168,76,0.15); box-shadow:0 0 18px var(--glow); }
+.skin-card-icon { font-size:1.8rem; display:block; margin-bottom:0.25rem; }
+.skin-card-name { font-size:0.7rem; color:var(--parchment-dark); font-family:'Share Tech Mono',monospace; }
+.skin-card.active .skin-card-name { color:var(--gold); }
+
+/* ── MUSIC CONTROLS ── */
+.music-bar {
+  position:fixed; bottom:80px; left:50%; transform:translateX(-50%);
+  z-index:22; background:rgba(10,8,6,0.9); border:1px solid rgba(201,168,76,0.25);
+  border-radius:30px; padding:0.35rem 1rem;
+  display:flex; align-items:center; gap:0.7rem;
+  font-family:'Share Tech Mono',monospace; font-size:0.72rem; color:var(--parchment-dark);
+  opacity:0; pointer-events:none; transition:opacity 0.4s;
+}
+.music-bar.visible { opacity:1; pointer-events:all; }
+.music-btn { background:none; border:none; color:var(--gold); font-size:1rem; cursor:pointer; padding:0; }
+.music-track { max-width:120px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--gold); }
+
+/* ── INTERACTIVE TUTORIAL ── */
+.tutorial-ov {
+  display:none; position:fixed; inset:0; z-index:60;
+  background:rgba(0,0,0,0.96);
+  align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:20px;
+}
+.tutorial-ov.show { display:flex; }
+.tut-step { display:none; flex-direction:column; align-items:center; max-width:340px; }
+.tut-step.active { display:flex; }
+.tut-icon { font-size:4.5rem; margin-bottom:1rem; animation:tutBob 1.5s ease-in-out infinite; }
+@keyframes tutBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+.tut-title { font-family:'Cinzel Decorative',serif; color:var(--gold); font-size:1.4rem; margin-bottom:0.6rem; }
+.tut-desc { color:var(--parchment-dark); font-size:0.95rem; line-height:1.6; margin-bottom:1.5rem; }
+.tut-desc b { color:var(--parchment); }
+.tut-demo { background:rgba(201,168,76,0.08); border:1px solid rgba(201,168,76,0.2); border-radius:10px; padding:0.8rem 1.2rem; margin-bottom:1.5rem; font-size:0.85rem; color:var(--parchment-dark); }
+.tut-dots { display:flex; gap:0.5rem; margin-bottom:1.5rem; }
+.tut-dot { width:8px; height:8px; border-radius:50%; background:rgba(201,168,76,0.25); transition:all 0.2s; }
+.tut-dot.active { background:var(--gold); transform:scale(1.2); }
+.tut-btns { display:flex; gap:0.8rem; }
+
+/* ── AGE WARNING SIREN ── */
+.age-siren {
+  position:fixed; top:0; left:0; right:0; z-index:25;
+  background:linear-gradient(90deg, transparent, rgba(200,30,20,0.85), transparent);
+  padding:0.35rem; text-align:center;
+  font-family:'Cinzel Decorative',serif; font-size:0.78rem; color:#ff9999;
+  letter-spacing:0.15em; pointer-events:none;
+  display:none;
+}
+.age-siren.show { display:block; animation:sirenPulse 0.6s ease-in-out infinite; }
+@keyframes sirenPulse { 0%,100%{opacity:1;background:linear-gradient(90deg,transparent,rgba(200,30,20,0.85),transparent)} 50%{opacity:0.6;background:linear-gradient(90deg,transparent,rgba(255,60,30,0.5),transparent)} }
+
+/* ── SPEED BOOST ICON & TIME REWIND ── */
+.powerup-announce {
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+  z-index:40; pointer-events:none; opacity:0;
+  font-family:'Cinzel Decorative',serif; font-size:1.3rem; color:var(--gold);
+  text-shadow:0 0 20px var(--gold); transition:opacity 0.3s;
+  text-align:center;
+}
+.powerup-announce.show { opacity:1; animation:paFloat 2s ease-out forwards; }
+@keyframes paFloat { 0%{opacity:1;transform:translate(-50%,-50%) scale(0.8)} 30%{opacity:1;transform:translate(-50%,-60%) scale(1.1)} 100%{opacity:0;transform:translate(-50%,-80%) scale(1)} }
+
+/* ── MOBILE IMPROVEMENTS ── */
+@media(max-width:380px) {
+  .ability-panel { bottom:105px; right:8px; gap:6px; }
+  .ab-btn { width:46px; height:46px; font-size:1.1rem; }
+  .hud-big { font-size:1.2rem; }
+  .splash-title { font-size:2rem; }
+  .skin-grid { grid-template-columns:repeat(2,1fr); }
+  .menu-stats-row { gap:0.5rem; }
+  .mstat-box { padding:0.5rem 0.7rem; min-width:75px; }
+  .mstat-val { font-size:1.1rem; }
+}
+@media(max-height:650px) {
+  .ability-panel { bottom:100px; }
+  #joy-wrap { width:100px; height:100px; bottom:15px; left:15px; }
+}
+
+/* ══════════════════════════════════════
+   BACKGROUND CANVAS
+══════════════════════════════════════ */
+#bg-canvas {
+  position:fixed; inset:0; z-index:0;
+  pointer-events:none; width:100%; height:100%;
+}
+
+/* ══════════════════════════════════════
+   SCREEN SYSTEM
+══════════════════════════════════════ */
+.screen {
+  position:fixed; inset:0; z-index:10;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  opacity:0; pointer-events:none;
+  transition:opacity 0.45s ease;
+  overflow-y:auto; overflow-x:hidden;
+  padding:20px;
+}
+.screen.active { opacity:1; pointer-events:all; }
+
+/* ══════════════════════════════════════
+   SPLASH SCREEN
+══════════════════════════════════════ */
+#splash {
+  background:radial-gradient(ellipse at 40% 35%, #1e1508 0%, #0a0806 65%);
+  text-align:center;
+}
+.splash-hourglass {
+  font-size:5.5rem;
+  margin-bottom:1.2rem;
+  display:inline-block;
+  animation:hourSpin 5s ease-in-out infinite;
+  filter:drop-shadow(0 0 28px var(--gold));
+}
+@keyframes hourSpin {
+  0%,40%{transform:rotate(0deg) scale(1)}
+  48%{transform:rotate(0deg) scale(1.12)}
+  52%{transform:rotate(180deg) scale(1.12)}
+  92%,100%{transform:rotate(180deg) scale(1)}
+}
+.splash-eyebrow {
+  font-family:'Share Tech Mono', monospace;
+  font-size:0.75rem; letter-spacing:0.3em;
+  color:var(--parchment-dark); text-transform:uppercase;
+  margin-bottom:0.5rem; opacity:0.7;
+}
+.splash-title {
+  font-family:'Cinzel Decorative', serif;
+  font-size:clamp(2.4rem,9vw,5rem);
+  color:var(--gold);
+  text-shadow:0 0 50px var(--gold), 0 0 100px rgba(201,168,76,0.2);
+  letter-spacing:0.08em;
+  line-height:1.1;
+  animation:titlePulse 3s ease-in-out infinite;
+}
+@keyframes titlePulse {
+  0%,100%{text-shadow:0 0 50px var(--gold)}
+  50%{text-shadow:0 0 80px var(--gold-light), 0 0 140px rgba(201,168,76,0.3)}
+}
+.splash-tagline {
+  font-style:italic;
+  color:var(--parchment-dark);
+  font-size:1.05rem;
+  margin:0.6rem 0 2.5rem;
+  letter-spacing:0.18em;
+  opacity:0.85;
+}
+.splash-btn {
+  background:linear-gradient(135deg, var(--gold-dark), var(--gold), var(--gold-dark));
+  color:var(--dark);
+  border:none;
+  border-radius:4px;
+  padding:1rem 3.5rem;
+  font-family:'Cinzel Decorative', serif;
+  font-size:1rem;
+  font-weight:700;
+  letter-spacing:0.1em;
+  transition:all 0.3s;
+  animation:btnGlow 2.2s ease-in-out infinite;
+  position:relative; overflow:hidden;
+}
+.splash-btn::before {
+  content:'';
+  position:absolute; top:0; left:-100%;
+  width:60%; height:100%;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  animation:btnShine 3s ease-in-out infinite;
+}
+@keyframes btnShine { 0%{left:-100%} 50%,100%{left:150%} }
+@keyframes btnGlow {
+  0%,100%{box-shadow:0 0 25px var(--glow)}
+  50%{box-shadow:0 0 50px var(--glow-strong), 0 0 80px rgba(201,168,76,0.2)}
+}
+.splash-btn:hover { transform:translateY(-3px) scale(1.04); }
+.splash-version {
+  position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+  font-family:'Share Tech Mono', monospace;
+  font-size:0.7rem; color:rgba(196,169,106,0.3); letter-spacing:0.15em;
+}
+.splash-credits {
+  margin-top:2rem;
+  font-size:0.78rem; color:rgba(196,169,106,0.35);
+  font-style:italic; letter-spacing:0.08em;
+}
+
+/* ══════════════════════════════════════
+   LOGIN SCREEN
+══════════════════════════════════════ */
+#login { background:radial-gradient(ellipse at 30% 40%, #1a1208, #0a0806 80%); }
+.login-card {
+  background:linear-gradient(145deg, rgba(26,21,16,0.97), rgba(17,14,10,0.99));
+  border:1px solid var(--gold-dark);
+  border-radius:16px;
+  padding:2.2rem;
+  width:min(440px, 95vw);
+  box-shadow:var(--shadow-card), inset 0 1px 0 rgba(201,168,76,0.12);
+  position:relative; overflow:hidden;
+}
+.login-card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.login-card::after {
+  content:'';
+  position:absolute; bottom:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg, transparent, rgba(201,168,76,0.3), transparent);
+}
+.login-logo {
+  font-size:2rem; text-align:center; margin-bottom:0.4rem;
+  animation:hourSpin 5s ease-in-out infinite;
+  filter:drop-shadow(0 0 12px var(--gold));
+}
+.login-title {
+  font-family:'Cinzel Decorative', serif;
+  color:var(--gold); font-size:1.35rem;
+  text-align:center; margin-bottom:0.2rem;
+}
+.login-sub {
+  text-align:center; color:var(--parchment-dark);
+  font-style:italic; margin-bottom:1.6rem; font-size:0.85rem;
+}
+/* Phone row */
+.ph-row { display:flex; align-items:stretch; margin-bottom:0.9rem; position:relative; }
+.flag-btn {
+  display:flex; align-items:center; gap:5px;
+  padding:0 10px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--gold-dark); border-right:none;
+  border-radius:8px 0 0 8px;
+  cursor:pointer; min-width:90px;
+  transition:all 0.2s; user-select:none; flex-shrink:0;
+}
+.flag-btn:hover { background:rgba(201,168,76,0.1); border-color:var(--gold); }
+.fb-flag { font-size:1.2rem; }
+.fb-code { font-family:'Share Tech Mono',monospace; color:var(--gold); font-size:0.82rem; }
+.fb-arr { color:var(--parchment-dark); font-size:0.55rem; margin-left:2px; }
+.ph-inp {
+  flex:1; padding:0.78rem 1rem;
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--gold-dark); border-left:none;
+  border-radius:0 8px 8px 0;
+  color:var(--parchment);
+  font-family:'Share Tech Mono',monospace; font-size:1rem;
+  transition:border-color 0.3s;
+}
+.ph-inp:focus { outline:none; border-color:var(--gold); box-shadow:0 0 14px rgba(201,168,76,0.12); }
+.ph-inp::placeholder { font-family:'Crimson Pro',serif; font-size:0.88rem; color:rgba(196,169,106,0.3); }
+/* Country dropdown */
+.c-drop {
+  position:absolute; top:calc(100% + 5px); left:0;
+  z-index:9999; width:270px; max-height:210px; overflow-y:auto;
+  background:#1a1510; border:1px solid var(--gold-dark);
+  border-radius:10px; box-shadow:0 16px 48px rgba(0,0,0,0.9);
+  display:none;
+}
+.c-drop.open { display:block; animation:dropIn 0.18s ease; }
+@keyframes dropIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:none} }
+.c-srch {
+  width:100%; padding:0.5rem 0.9rem;
+  background:rgba(255,255,255,0.04);
+  border:none; border-bottom:1px solid var(--gold-dark);
+  color:var(--parchment); font-family:'Crimson Pro',serif; font-size:0.87rem;
+}
+.c-srch:focus { outline:none; }
+.c-item { display:flex; align-items:center; gap:8px; padding:0.44rem 0.9rem; cursor:pointer; transition:background 0.12s; }
+.c-item:hover { background:rgba(201,168,76,0.1); }
+.ci-f { font-size:1.05rem; } .ci-n { color:var(--parchment); font-size:0.82rem; flex:1; } .ci-d { font-family:'Share Tech Mono',monospace; color:var(--gold-dark); font-size:0.76rem; }
+::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-thumb { background:var(--gold-dark); border-radius:2px; }
+/* OTP digits */
+.otp-lbl { text-align:center; color:var(--parchment-dark); font-size:0.85rem; margin-bottom:0.9rem; }
+.otp-lbl b { color:var(--gold); }
+.otp-row { display:flex; gap:8px; justify-content:center; margin-bottom:0.9rem; }
+.otp-d {
+  width:46px; height:54px; text-align:center;
+  font-size:1.5rem; font-family:'Share Tech Mono',monospace;
+  background:rgba(255,255,255,0.05);
+  border:1.5px solid var(--gold-dark); border-radius:9px;
+  color:var(--gold); transition:all 0.18s;
+  caret-color:var(--gold);
+}
+.otp-d:focus { outline:none; border-color:var(--gold); box-shadow:0 0 14px rgba(201,168,76,0.2); background:rgba(201,168,76,0.05); }
+.otp-d.filled { border-color:rgba(201,168,76,0.6); }
+.otp-d.err { border-color:#e74c3c !important; animation:dShk 0.4s ease; }
+@keyframes dShk { 0%,100%{transform:translateX(0)} 25%,75%{transform:translateX(-5px)} 50%{transform:translateX(5px)} }
+/* Status messages */
+.smsg { padding:0.55rem 0.95rem; border-radius:8px; font-size:0.82rem; text-align:center; margin:0.45rem 0; display:none; }
+.smsg.info { display:block; background:rgba(52,152,219,0.1); border:1px solid rgba(52,152,219,0.25); color:#74b9ff; }
+.smsg.ok   { display:block; background:rgba(46,204,113,0.1); border:1px solid rgba(46,204,113,0.25); color:#55efc4; }
+.smsg.err  { display:block; background:rgba(231,76,60,0.1);  border:1px solid rgba(231,76,60,0.25);  color:#ff7675; }
+/* Demo hint */
+.demo-hint {
+  background:rgba(201,168,76,0.07); border:1px dashed rgba(201,168,76,0.28);
+  border-radius:7px; padding:0.45rem 0.9rem; margin:0.45rem 0;
+  text-align:center; font-size:0.78rem; color:var(--parchment-dark);
+}
+.demo-hint b { color:var(--gold); }
+/* Buttons */
+.lbtn {
+  width:100%; padding:0.85rem;
+  background:linear-gradient(135deg, var(--gold-dark), var(--gold));
+  border:none; border-radius:9px;
+  color:var(--dark); font-family:'Cinzel Decorative',serif;
+  font-size:0.83rem; font-weight:700; letter-spacing:0.05em;
+  transition:all 0.25s; margin-top:0.35rem;
+  display:flex; align-items:center; justify-content:center; gap:0.5rem;
+}
+.lbtn:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 5px 20px var(--glow); }
+.lbtn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+.lbtn.sec {
+  background:transparent; border:1px solid var(--gold-dark);
+  color:var(--parchment-dark);
+}
+.lbtn.sec:hover { border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,0.06); }
+.spin {
+  width:15px; height:15px;
+  border:2px solid rgba(0,0,0,0.2); border-top-color:var(--dark);
+  border-radius:50%; animation:sp 0.7s linear infinite; display:inline-block;
+}
+@keyframes sp { to{transform:rotate(360deg)} }
+.resend-row { text-align:center; font-size:0.8rem; color:var(--parchment-dark); margin-top:0.5rem; }
+.rbtn { background:none; border:none; color:var(--gold); cursor:pointer; font-size:0.8rem; font-family:'Crimson Pro',serif; text-decoration:underline; }
+.rbtn:disabled { color:var(--parchment-dark); cursor:not-allowed; text-decoration:none; }
+
+/* ══════════════════════════════════════
+   MENU SCREEN
+══════════════════════════════════════ */
+#menu { background:radial-gradient(ellipse at 50% 30%, #1a1208, #0a0806 80%); text-align:center; }
+.menu-welcome { color:var(--parchment-dark); font-size:0.85rem; letter-spacing:0.12em; text-transform:uppercase; margin-bottom:0.25rem; }
+.menu-name { color:var(--gold); font-size:1.25rem; margin-bottom:1.5rem; font-style:italic; }
+.menu-title { font-family:'Cinzel Decorative',serif; color:var(--gold); font-size:clamp(1.8rem,6vw,3rem); text-shadow:0 0 40px var(--gold); margin-bottom:0.2rem; }
+.menu-sub { font-style:italic; color:var(--parchment-dark); font-size:0.88rem; margin-bottom:1.2rem; letter-spacing:0.08em; }
+.menu-stats-row {
+  display:flex; gap:1rem; justify-content:center; margin-bottom:1.5rem; flex-wrap:wrap;
+}
+.mstat-box {
+  background:rgba(201,168,76,0.08); border:1px solid var(--gold-dark);
+  border-radius:8px; padding:0.6rem 1.1rem; min-width:90px;
+}
+.mstat-lbl { font-size:0.68rem; color:var(--parchment-dark); letter-spacing:0.1em; text-transform:uppercase; }
+.mstat-val { font-family:'Share Tech Mono',monospace; font-size:1.35rem; color:var(--gold); }
+.menu-btns { display:flex; flex-direction:column; gap:0.75rem; width:min(300px,90vw); margin:0 auto; }
+.mbtn {
+  padding:0.95rem; border-radius:7px;
+  border:1px solid var(--gold-dark);
+  background:rgba(201,168,76,0.07);
+  color:var(--parchment);
+  font-family:'Cinzel Decorative',serif; font-size:0.82rem;
+  letter-spacing:0.05em; transition:all 0.3s;
+  display:flex; align-items:center; justify-content:center; gap:0.5rem;
+}
+.mbtn:hover { background:rgba(201,168,76,0.18); border-color:var(--gold); color:var(--gold); transform:translateY(-2px); }
+.mbtn.pri { background:linear-gradient(135deg,var(--gold-dark),var(--gold)); color:var(--dark); border-color:var(--gold); }
+.mbtn.pri:hover { box-shadow:0 0 35px var(--glow); transform:translateY(-2px); }
+.mbtn.danger { color:var(--crimson-light); border-color:var(--crimson); }
+.mbtn.danger:hover { background:rgba(192,57,43,0.12); border-color:var(--crimson-light); }
+
+/* ══════════════════════════════════════
+   HOW TO PLAY
+══════════════════════════════════════ */
+#howtoplay { background:radial-gradient(ellipse at 50% 30%, #1a1208, #0a0806 80%); }
+.htp-card {
+  background:linear-gradient(145deg, rgba(26,21,16,0.97),rgba(17,14,10,0.99));
+  border:1px solid var(--gold-dark); border-radius:14px;
+  padding:2rem; width:min(480px,95vw); max-height:82vh; overflow-y:auto;
+  box-shadow:var(--shadow-card);
+}
+.htp-title { font-family:'Cinzel Decorative',serif; color:var(--gold); font-size:1.4rem; text-align:center; margin-bottom:1.6rem; }
+.htp-section { margin-bottom:1.4rem; }
+.htp-section-title { font-family:'Cinzel Decorative',serif; color:var(--gold-light); font-size:0.9rem; margin-bottom:0.6rem; border-bottom:1px solid rgba(201,168,76,0.2); padding-bottom:0.3rem; letter-spacing:0.05em; }
+.htp-row { display:flex; align-items:flex-start; gap:0.8rem; margin-bottom:0.5rem; }
+.htp-icon { font-size:1.3rem; min-width:28px; text-align:center; }
+.htp-text { font-size:0.88rem; color:var(--parchment-dark); line-height:1.5; }
+.htp-text b { color:var(--parchment); }
+.ability-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.6rem; }
+.ab-card {
+  background:rgba(201,168,76,0.06); border:1px solid rgba(201,168,76,0.15);
+  border-radius:8px; padding:0.6rem 0.8rem;
+}
+.ab-card-top { display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem; }
+.ab-card-icon { font-size:1.1rem; }
+.ab-card-name { font-family:'Cinzel Decorative',serif; font-size:0.72rem; color:var(--gold); }
+.ab-card-cost { font-family:'Share Tech Mono',monospace; font-size:0.68rem; color:var(--crimson-light); margin-left:auto; }
+.ab-card-desc { font-size:0.75rem; color:var(--parchment-dark); }
+.tip-box {
+  background:rgba(201,168,76,0.05); border-left:3px solid var(--gold-dark);
+  border-radius:0 8px 8px 0; padding:0.65rem 0.9rem;
+  font-size:0.82rem; color:var(--parchment-dark); margin-top:0.5rem;
+}
+.tip-box b { color:var(--gold); }
+
+/* ══════════════════════════════════════
+   GAME SCREEN
+══════════════════════════════════════ */
+#game { background:#000; padding:0; justify-content:flex-start; overflow:hidden; }
+#gc { display:block; width:100%; max-width:480px; margin:0 auto; touch-action:none; }
+
+/* HUD */
+.hud {
+  position:fixed; top:0; left:50%; transform:translateX(-50%);
+  width:min(480px,100%); z-index:20;
+  background:linear-gradient(180deg,rgba(10,8,6,0.96),transparent);
+  padding:10px 15px 22px; pointer-events:none;
+}
+.hud-row { display:flex; justify-content:space-between; align-items:center; }
+.hud-big { font-family:'Share Tech Mono',monospace; font-size:1.55rem; color:var(--gold); text-shadow:0 0 12px var(--gold); }
+.hud-lbl { font-size:0.58rem; color:var(--parchment-dark); text-transform:uppercase; letter-spacing:0.12em; }
+.hud-sc  { font-family:'Share Tech Mono',monospace; font-size:1rem; color:var(--parchment-dark); }
+.hud-lv  { font-family:'Share Tech Mono',monospace; font-size:1.1rem; color:var(--parchment); }
+.bar-wrap { margin-top:7px; }
+.bar-lbl-row { display:flex; justify-content:space-between; font-size:0.62rem; color:var(--parchment-dark); margin-bottom:3px; }
+.bar { height:9px; border-radius:5px; background:rgba(255,255,255,0.08); overflow:hidden; }
+.bar-f { height:100%; border-radius:5px; transition:width 0.3s ease; }
+.bar-age { background:linear-gradient(90deg, #4aaa88, #caaa44, #dd4444); }
+.bar-hp  { background:linear-gradient(90deg, #27ae60, #e67e22, #e74c3c); }
+
+/* Ability buttons */
+.ab-btn {
+  width:60px; height:60px; border-radius:50%;
+  border:2px solid var(--gold-dark);
+  background:rgba(10,8,6,0.92); color:var(--gold);
+  font-size:1.35rem; transition:all 0.2s;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  position:relative; box-shadow:0 2px 12px rgba(0,0,0,0.5);
+}
+.ab-btn:active { transform:scale(0.88); }
+.ab-cost { font-size:0.48rem; color:var(--crimson-light); font-family:'Share Tech Mono',monospace; }
+.ab-btn.cd { opacity:0.45; }
+.cd-ov {
+  position:absolute; inset:0; border-radius:50%;
+  background:rgba(0,0,0,0.72); display:flex; align-items:center; justify-content:center;
+  font-family:'Share Tech Mono',monospace; font-size:0.78rem; color:#fff;
+}
+.ability-panel {
+  position:fixed; bottom:110px; right:14px; z-index:20;
+  display:flex; flex-direction:column; gap:8px;
+}
+.pause-fab {
+  position:fixed; bottom:58px; right:20px; z-index:21;
+  width:42px; height:42px; border-radius:50%;
+  background:rgba(10,8,6,0.85); border:1px solid rgba(201,168,76,0.28);
+  color:var(--parchment); font-size:1.05rem;
+}
+
+/* Joystick */
+#joy-wrap {
+  position:fixed; bottom:22px; left:22px; z-index:20;
+  width:118px; height:118px; border-radius:50%;
+  background:rgba(10,8,6,0.65); border:2px solid rgba(201,168,76,0.22);
+  display:flex; align-items:center; justify-content:center;
+  touch-action:none;
+}
+#joy-stick {
+  width:50px; height:50px; border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, rgba(201,168,76,0.75), rgba(138,106,32,0.92));
+  border:2px solid rgba(201,168,76,0.55); transition:transform 0.05s;
+  pointer-events:none;
+}
+
+/* ══════════════════════════════════════
+   OVERLAYS
+══════════════════════════════════════ */
+.ov {
+  display:none; position:fixed; inset:0; z-index:50;
+  background:rgba(0,0,0,0.9); backdrop-filter:blur(5px);
+  align-items:center; justify-content:center;
+}
+.ov.show { display:flex; }
+.ov-card {
+  background:linear-gradient(145deg, #1a1510, #110e0a);
+  border:1px solid var(--gold-dark); border-radius:14px;
+  padding:2.5rem; text-align:center; width:min(320px,92vw);
+  box-shadow:var(--shadow-card);
+}
+.ov-title { font-family:'Cinzel Decorative',serif; color:var(--gold); font-size:1.45rem; margin-bottom:1.5rem; }
+
+/* Level complete */
+.lv-ov {
+  display:none; position:fixed; inset:0; z-index:50;
+  background:rgba(0,0,0,0.94); backdrop-filter:blur(6px);
+  align-items:center; justify-content:center; flex-direction:column; text-align:center;
+}
+.lv-ov.show { display:flex; }
+.lv-ring {
+  width:190px; height:190px; border-radius:50%;
+  border:3px solid var(--gold);
+  display:flex; align-items:center; justify-content:center; font-size:3.8rem;
+  animation:lvPop 0.65s cubic-bezier(.175,.885,.32,1.275) forwards;
+  box-shadow:0 0 70px var(--glow), inset 0 0 30px rgba(201,168,76,0.05);
+}
+@keyframes lvPop { 0%{transform:scale(0) rotate(-180deg);opacity:0} 100%{transform:scale(1) rotate(0);opacity:1} }
+.lv-wrap { position:relative; width:190px; height:190px; margin:0 auto 1.5rem; }
+.lv-pc { position:absolute; inset:0; pointer-events:none; }
+.lv-title { font-family:'Cinzel Decorative',serif; color:var(--gold); font-size:1.9rem; margin-bottom:0.4rem; }
+.lv-subtitle { color:var(--parchment-dark); font-style:italic; margin-bottom:0.3rem; }
+.lv-stats { color:var(--parchment-dark); margin-bottom:0.2rem; font-size:1.05rem; }
+.lv-age { color:var(--crimson-light); font-size:1.2rem; font-style:italic; margin-bottom:2rem; }
+
+/* Game over */
+.go-ov {
+  display:none; position:fixed; inset:0; z-index:50;
+  background:rgba(0,0,0,0.96);
+  align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:20px;
+}
+.go-ov.show { display:flex; animation:goFade 0.5s ease; }
+@keyframes goFade { from{opacity:0} to{opacity:1} }
+.go-char { font-size:5rem; animation:goShk 0.55s infinite; filter:sepia(1); }
+@keyframes goShk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+.go-title {
+  font-family:'Cinzel Decorative',serif; color:var(--crimson-light);
+  font-size:2.4rem; text-shadow:0 0 35px var(--crimson); margin:0.8rem 0 0.4rem;
+}
+.go-age { font-family:'Share Tech Mono',monospace; color:var(--parchment-dark); font-size:0.95rem; margin-bottom:0.3rem; }
+.go-score { color:var(--gold); font-family:'Share Tech Mono',monospace; font-size:1.6rem; margin:0.5rem 0; }
+.go-rank { color:var(--parchment-dark); font-size:0.85rem; font-style:italic; margin-bottom:0.5rem; }
+.go-new-best { color:var(--gold-light); font-family:'Cinzel Decorative',serif; font-size:0.95rem; margin-bottom:1.2rem; display:none; }
+.go-btns { display:flex; gap:1rem; margin-top:1rem; flex-wrap:wrap; justify-content:center; }
+
+/* Boss warning */
+.boss-warning {
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+  z-index:45; text-align:center; pointer-events:none; opacity:0;
+  transition:opacity 0.3s;
+}
+.boss-warning.show { opacity:1; }
+.bw-text {
+  font-family:'Cinzel Decorative',serif;
+  color:var(--crimson-light); font-size:clamp(1.4rem,5vw,2.5rem);
+  text-shadow:0 0 40px var(--crimson); animation:bwPulse 0.6s ease-in-out infinite;
+}
+@keyframes bwPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.7;transform:scale(1.05)} }
+
+/* Victory */
+.victory-ov {
+  display:none; position:fixed; inset:0; z-index:55;
+  background:radial-gradient(ellipse at center, #1a1208, #050302);
+  align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:20px;
+}
+.victory-ov.show { display:flex; animation:goFade 0.8s ease; }
+.victory-icon { font-size:5rem; margin-bottom:1rem; animation:victoryBob 2s ease-in-out infinite; }
+@keyframes victoryBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+.victory-title {
+  font-family:'Cinzel Decorative',serif; color:var(--gold);
+  font-size:clamp(1.8rem,6vw,3rem); text-shadow:0 0 60px var(--gold);
+  margin-bottom:0.5rem;
+}
+.victory-sub { color:var(--parchment-dark); font-style:italic; font-size:1.05rem; margin-bottom:0.4rem; }
+.victory-score { color:var(--gold); font-family:'Share Tech Mono',monospace; font-size:1.8rem; margin:0.8rem 0; }
+.victory-stats { color:var(--parchment-dark); font-size:0.9rem; margin-bottom:1.5rem; }
+
+/* ══════════════════════════════════════
+   LEADERBOARD
+══════════════════════════════════════ */
+#leaderboard { background:radial-gradient(ellipse at 50% 30%, #1a1208, #0a0806 80%); }
+.lb-card {
+  background:linear-gradient(145deg,rgba(26,21,16,0.95),rgba(17,14,10,0.98));
+  border:1px solid var(--gold-dark); border-radius:14px;
+  padding:1.8rem; width:min(440px,95vw); max-height:82vh; overflow-y:auto;
+  box-shadow:var(--shadow-card);
+}
+.lb-title { font-family:'Cinzel Decorative',serif; color:var(--gold); font-size:1.4rem; text-align:center; margin-bottom:1.5rem; }
+.lb-tabs { display:flex; gap:0.5rem; margin-bottom:1.2rem; }
+.lb-tab {
+  flex:1; padding:0.5rem; border-radius:6px;
+  border:1px solid var(--gold-dark); background:transparent;
+  color:var(--parchment-dark); font-family:'Crimson Pro',serif; font-size:0.85rem;
+  transition:all 0.2s;
+}
+.lb-tab.active { background:rgba(201,168,76,0.15); border-color:var(--gold); color:var(--gold); }
+.lb-row {
+  display:flex; align-items:center; gap:0.9rem;
+  padding:0.65rem 0.9rem; border-radius:7px; margin-bottom:0.45rem;
+  background:rgba(255,255,255,0.025); border:1px solid rgba(201,168,76,0.08);
+  transition:all 0.2s;
+}
+.lb-row:hover { background:rgba(201,168,76,0.06); }
+.lb-row.me { background:rgba(201,168,76,0.1); border-color:rgba(201,168,76,0.3); }
+.lb-rk { font-family:'Share Tech Mono',monospace; color:var(--gold-dark); width:28px; font-size:1rem; }
+.lb-rk.top { color:var(--gold); font-size:1.2rem; }
+.lb-av { font-size:1.2rem; }
+.lb-nm { flex:1; color:var(--parchment); font-size:0.92rem; }
+.lb-nm span { display:block; font-size:0.72rem; color:var(--parchment-dark); }
+.lb-sc { font-family:'Share Tech Mono',monospace; color:var(--gold); font-size:0.95rem; }
+.lb-empty { text-align:center; color:var(--parchment-dark); font-style:italic; padding:2rem 0; font-size:0.9rem; }
+
+/* ══════════════════════════════════════
+   PROFILE
+══════════════════════════════════════ */
+#profile { background:radial-gradient(ellipse at 50% 30%, #1a1208, #0a0806 80%); }
+.pr-card {
+  background:linear-gradient(145deg,rgba(26,21,16,0.95),rgba(17,14,10,0.98));
+  border:1px solid var(--gold-dark); border-radius:14px;
+  padding:1.8rem; width:min(440px,95vw);
+  box-shadow:var(--shadow-card);
+}
+.pr-header { text-align:center; margin-bottom:1.5rem; }
+.pr-av {
+  width:80px; height:80px; border-radius:50%;
+  background:linear-gradient(135deg, var(--gold-dark), var(--gold));
+  display:flex; align-items:center; justify-content:center;
+  font-size:2.4rem; margin:0 auto 0.8rem;
+  box-shadow:0 0 35px var(--glow);
+}
+.pr-nm { font-family:'Cinzel Decorative',serif; color:var(--gold); font-size:1.25rem; }
+.pr-ph { color:var(--parchment-dark); font-style:italic; font-size:0.82rem; margin-top:0.2rem; }
+.pr-badge-row { display:flex; flex-wrap:wrap; gap:0.5rem; justify-content:center; margin:0.8rem 0; }
+.pr-badge {
+  padding:0.25rem 0.75rem; border-radius:20px; font-size:0.72rem;
+  border:1px solid var(--gold-dark); color:var(--parchment-dark); background:var(--gold-faint);
+}
+.pr-badge.earned { border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,0.12); }
+.pr-stats { display:grid; grid-template-columns:1fr 1fr; gap:0.9rem; margin-top:1.2rem; }
+.st-box { background:rgba(201,168,76,0.07); border:1px solid var(--gold-dark); border-radius:9px; padding:1rem; text-align:center; }
+.st-val { font-family:'Share Tech Mono',monospace; color:var(--gold); font-size:1.5rem; }
+.st-lbl { font-size:0.72rem; color:var(--parchment-dark); text-transform:uppercase; letter-spacing:0.05em; }
+.pr-daily {
+  margin-top:1.2rem; background:rgba(201,168,76,0.06);
+  border:1px solid var(--gold-dark); border-radius:10px; padding:1rem;
+}
+.pr-daily-title { font-family:'Cinzel Decorative',serif; color:var(--gold); font-size:0.88rem; margin-bottom:0.6rem; }
+.pr-streak { display:flex; align-items:center; gap:0.7rem; }
+.pr-streak-num { font-family:'Share Tech Mono',monospace; font-size:2rem; color:var(--gold); }
+.pr-streak-lbl { color:var(--parchment-dark); font-size:0.85rem; }
+
+/* ══════════════════════════════════════
+   SETTINGS
+══════════════════════════════════════ */
+#settings { background:radial-gradient(ellipse at 50% 30%, #1a1208, #0a0806 80%); }
+.settings-card {
+  background:linear-gradient(145deg,rgba(26,21,16,0.97),rgba(17,14,10,0.99));
+  border:1px solid var(--gold-dark); border-radius:14px;
+  padding:1.8rem; width:min(420px,95vw);
+  box-shadow:var(--shadow-card);
+}
+.settings-title { font-family:'Cinzel Decorative',serif; color:var(--gold); font-size:1.4rem; text-align:center; margin-bottom:1.5rem; }
+.setting-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0.85rem 0; border-bottom:1px solid rgba(201,168,76,0.1);
+}
+.setting-row:last-of-type { border-bottom:none; }
+.setting-lbl { color:var(--parchment); font-size:0.9rem; }
+.setting-lbl small { display:block; color:var(--parchment-dark); font-size:0.75rem; margin-top:0.15rem; }
+.toggle-wrap { position:relative; width:46px; height:26px; flex-shrink:0; }
+.toggle-wrap input { opacity:0; width:0; height:0; }
+.toggle-slider {
+  position:absolute; inset:0; border-radius:26px;
+  background:rgba(255,255,255,0.1); border:1px solid var(--gold-dark);
+  cursor:pointer; transition:0.3s;
+}
+.toggle-slider::before {
+  content:''; position:absolute;
+  width:20px; height:20px; border-radius:50%;
+  background:var(--parchment-dark); left:2px; top:2px;
+  transition:0.3s;
+}
+.toggle-wrap input:checked + .toggle-slider { background:rgba(201,168,76,0.25); border-color:var(--gold); }
+.toggle-wrap input:checked + .toggle-slider::before { transform:translateX(20px); background:var(--gold); }
+.vol-wrap { display:flex; align-items:center; gap:0.7rem; }
+.vol-slider { width:100px; -webkit-appearance:none; appearance:none; height:4px; border-radius:2px; background:rgba(201,168,76,0.2); outline:none; }
+.vol-slider::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:var(--gold); cursor:pointer; }
+.vol-val { font-family:'Share Tech Mono',monospace; font-size:0.78rem; color:var(--parchment-dark); width:32px; text-align:right; }
+.diff-btns { display:flex; gap:0.4rem; }
+.diff-btn {
+  padding:0.3rem 0.65rem; border-radius:5px;
+  border:1px solid var(--gold-dark); background:transparent;
+  color:var(--parchment-dark); font-size:0.78rem; font-family:'Crimson Pro',serif;
+  cursor:pointer; transition:all 0.2s;
+}
+.diff-btn.active { background:rgba(201,168,76,0.15); border-color:var(--gold); color:var(--gold); }
+
+/* ══════════════════════════════════════
+   DAILY CHALLENGE BANNER
+══════════════════════════════════════ */
+.daily-banner {
+  background:linear-gradient(135deg, rgba(201,168,76,0.12), rgba(201,168,76,0.06));
+  border:1px solid rgba(201,168,76,0.3); border-radius:10px;
+  padding:0.8rem 1.2rem; margin-bottom:1.2rem;
+  display:flex; align-items:center; gap:0.9rem;
+  width:min(300px,90vw); cursor:pointer;
+  transition:all 0.2s;
+}
+.daily-banner:hover { background:rgba(201,168,76,0.18); }
+.daily-icon { font-size:1.6rem; }
+.daily-text { flex:1; }
+.daily-title-text { font-family:'Cinzel Decorative',serif; color:var(--gold); font-size:0.8rem; }
+.daily-sub-text { color:var(--parchment-dark); font-size:0.75rem; font-style:italic; }
+.daily-timer { font-family:'Share Tech Mono',monospace; color:var(--gold-dark); font-size:0.75rem; }
+
+/* ══════════════════════════════════════
+   CHAT
+══════════════════════════════════════ */
+.chat-fab {
+  position:fixed; bottom:18px; right:18px; z-index:100;
+  width:54px; height:54px; border-radius:50%;
+  background:linear-gradient(135deg, var(--gold-dark), var(--gold));
+  border:none; font-size:1.35rem;
+  box-shadow:0 4px 24px rgba(0,0,0,0.5), 0 0 24px var(--glow);
+  transition:all 0.3s; display:flex; align-items:center; justify-content:center;
+}
+.chat-fab:hover { transform:scale(1.1); }
+.chat-win {
+  position:fixed; bottom:86px; right:18px; z-index:99;
+  width:min(360px,calc(100vw-36px)); height:480px;
+  background:linear-gradient(145deg, #1a1510, #110e0a);
+  border:1px solid var(--gold-dark); border-radius:14px;
+  display:flex; flex-direction:column;
+  box-shadow:0 24px 70px rgba(0,0,0,0.85);
+  transform:scale(0) translateY(20px); transform-origin:bottom right;
+  transition:transform 0.3s cubic-bezier(.175,.885,.32,1.275), opacity 0.3s;
+  opacity:0; pointer-events:none;
+}
+.chat-win.open { transform:scale(1) translateY(0); opacity:1; pointer-events:all; }
+.ch-hdr {
+  padding:0.85rem 1rem; border-bottom:1px solid var(--gold-dark);
+  display:flex; align-items:center; gap:0.7rem;
+  background:linear-gradient(90deg,rgba(201,168,76,0.1),transparent);
+  border-radius:14px 14px 0 0;
+}
+.ch-av { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--gold-dark),var(--gold)); display:flex; align-items:center; justify-content:center; font-size:1rem; }
+.ch-nm { font-family:'Cinzel Decorative',serif; color:var(--gold); font-size:0.82rem; }
+.ch-st { font-size:0.68rem; color:#4aaa88; }
+.ch-cl { margin-left:auto; background:none; border:none; color:var(--parchment-dark); font-size:1.2rem; cursor:pointer; }
+.ch-msgs { flex:1; overflow-y:auto; padding:0.9rem; display:flex; flex-direction:column; gap:0.75rem; scrollbar-width:thin; scrollbar-color:var(--gold-dark) transparent; }
+.ch-msg { max-width:86%; padding:0.62rem 0.95rem; border-radius:12px; font-size:0.87rem; line-height:1.5; animation:msgIn 0.28s ease forwards; }
+@keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+.ch-msg.bot { background:rgba(201,168,76,0.09); border:1px solid rgba(201,168,76,0.18); color:var(--parchment); align-self:flex-start; border-radius:4px 12px 12px 12px; }
+.ch-msg.usr { background:rgba(201,168,76,0.18); color:var(--gold); align-self:flex-end; border-radius:12px 4px 12px 12px; }
+.tdots span { display:inline-block; width:6px; height:6px; background:var(--gold); border-radius:50%; margin:0 2px; animation:td 1.2s infinite; }
+.tdots span:nth-child(2){animation-delay:.2s}.tdots span:nth-child(3){animation-delay:.4s}
+@keyframes td { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-7px)} }
+.qrs { padding:0 0.75rem 0.75rem; display:flex; flex-wrap:wrap; gap:0.4rem; }
+.qr { padding:0.3rem 0.7rem; border-radius:14px; font-size:0.74rem; border:1px solid var(--gold-dark); background:transparent; color:var(--parchment-dark); cursor:pointer; transition:all 0.2s; font-family:'Crimson Pro',serif; }
+.qr:hover { border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,0.09); }
+.ch-inp-row { padding:0.75rem; border-top:1px solid var(--gold-dark); display:flex; gap:0.5rem; }
+.ch-inp { flex:1; padding:0.58rem 0.95rem; background:rgba(255,255,255,0.04); border:1px solid var(--gold-dark); border-radius:22px; color:var(--parchment); font-family:'Crimson Pro',serif; font-size:0.88rem; }
+.ch-inp:focus { outline:none; border-color:var(--gold); }
+.ch-snd { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--gold-dark),var(--gold)); border:none; color:var(--dark); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+
+/* ══════════════════════════════════════
+   GLOBAL UI
+══════════════════════════════════════ */
+.snd-tog {
+  position:fixed; top:12px; right:12px; z-index:400;
+  background:rgba(10,8,6,0.88); border:1px solid var(--gold-dark);
+  border-radius:8px; padding:0.38rem 0.75rem;
+  color:var(--gold); cursor:pointer; font-size:1.05rem; transition:all 0.2s;
+}
+.snd-tog:hover { border-color:var(--gold); }
+.toast {
+  position:fixed; top:18px; left:50%; transform:translateX(-50%) translateY(-90px);
+  z-index:500; background:rgba(10,8,6,0.97); border:1px solid var(--gold);
+  border-radius:9px; padding:0.65rem 1.5rem; color:var(--gold);
+  font-family:'Cinzel Decorative',serif; font-size:0.82rem;
+  transition:transform 0.4s cubic-bezier(.175,.885,.32,1.275);
+  max-width:92vw; text-align:center; box-shadow:0 8px 32px rgba(0,0,0,0.6);
+}
+.toast.show { transform:translateX(-50%) translateY(0); }
+.back-btn {
+  position:absolute; top:18px; left:18px;
+  background:none; border:1px solid var(--gold-dark); border-radius:7px;
+  color:var(--parchment-dark); padding:0.45rem 0.95rem; font-family:'Crimson Pro',serif; font-size:0.88rem; transition:all 0.2s;
+}
+.back-btn:hover { border-color:var(--gold); color:var(--gold); }
+.share-row { display:flex; gap:0.6rem; justify-content:center; margin-top:0.8rem; flex-wrap:wrap; }
+.share-btn {
+  padding:0.5rem 1rem; border-radius:8px; border:1px solid var(--gold-dark);
+  background:rgba(201,168,76,0.08); color:var(--parchment-dark);
+  font-family:'Crimson Pro',serif; font-size:0.82rem;
+  cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:0.4rem;
+}
+.share-btn:hover { background:rgba(201,168,76,0.18); border-color:var(--gold); color:var(--gold); }
+@media(max-width:480px){
+  .login-card,.lb-card,.pr-card,.settings-card,.htp-card{padding:1.2rem}
+  .ab-btn{width:52px;height:52px;font-size:1.2rem}
+}
+</style>
+</head>
+<body>
+
+<script>
+/* ══════════════════════════════════════════════════════
+   ALL GLOBAL FUNCTIONS DEFINED FIRST (before HTML uses them)
+══════════════════════════════════════════════════════ */
+
+// ── SCREEN NAV ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  var el = document.getElementById(id);
+  if (el) el.classList.add('active');
+  if (id === 'leaderboard') renderLB();
+  if (id === 'profile') renderPR();
+  if (id === 'menu') refreshMenuStats();
+}
+
+// ── TOAST ──
+var toastTimer;
+function showToast(msg, dur) {
+  dur = dur || 2800;
+  var t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, dur);
+}
+
+// ── SOUND ENGINE ──
+var actx = null, sndOn = true, masterVol = 0.8;
+function getActx() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function toggleSound() {
+  sndOn = !sndOn;
+  var btn = document.getElementById('snd-tog');
+  if (btn) btn.textContent = sndOn ? '🔊' : '🔇';
+  savePrefs();
+  showToast(sndOn ? 'Sound ON 🔊' : 'Sound OFF 🔇');
+}
+function syn(type, freq, dur, vol, when) {
+  vol = (vol || 0.28) * masterVol;
+  when = when || 0;
+  if (!sndOn) return;
+  try {
+    var c = getActx(), o = c.createOscillator(), g = c.createGain();
+    o.connect(g); g.connect(c.destination);
+    o.type = type;
+    o.frequency.setValueAtTime(freq, c.currentTime + when);
+    g.gain.setValueAtTime(vol, c.currentTime + when);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + when + dur);
+    o.start(c.currentTime + when); o.stop(c.currentTime + when + dur + 0.05);
+  } catch(e) {}
+}
+function nois(dur, vol) {
+  vol = (vol || 0.13) * masterVol;
+  if (!sndOn) return;
+  try {
+    var c = getActx(), buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    var src = c.createBufferSource(), g = c.createGain();
+    src.buffer = buf;
+    g.gain.setValueAtTime(vol, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    src.connect(g); g.connect(c.destination); src.start();
+  } catch(e) {}
+}
+var SFX = {
+  click:    function(){ syn('sine',600,.07,.18); syn('sine',900,.04,.1,.05); },
+  otpSent:  function(){ syn('sine',440,.1,.2); syn('sine',660,.1,.2,.12); },
+  loginOk:  function(){ [440,554,659,880].forEach(function(f,i){ syn('sine',f,.22,.25,i*.12); }); },
+  errSnd:   function(){ syn('sawtooth',200,.15,.3); syn('sawtooth',150,.12,.2,.1); },
+  star:     function(){ syn('sine',880,.12,.22); syn('sine',1100,.1,.18,.06); syn('triangle',1320,.08,.14,.12); },
+  health:   function(){ syn('sine',523,.13,.2); syn('sine',659,.1,.2,.08); syn('sine',784,.1,.22,.16); },
+  hourglass:function(){ syn('triangle',660,.1,.2); syn('triangle',880,.12,.2,.08); syn('triangle',1100,.08,.28,.18); },
+  hit:      function(){ nois(.15,.3); syn('sawtooth',150,.2,.38); syn('sawtooth',100,.12,.22,.08); },
+  eDie:     function(){ nois(.08,.16); syn('square',200,.1,.18); },
+  lvlUp:    function(){ [523,659,784,1047].forEach(function(f,i){ syn('sine',f,.25,.28,i*.15); }); syn('triangle',1047,.5,.2,.6); },
+  over:     function(){ [440,370,311,261,220,185].forEach(function(f,i){ syn('sawtooth',f,.35,.22,i*.18); }); nois(.4,.1); },
+  dash:     function(){ syn('sawtooth',440,.08,.28); nois(.06,.1); },
+  freeze:   function(){ [880,1047,1175,1319].forEach(function(f,i){ syn('triangle',f,.3,.18,i*.05); }); },
+  shield:   function(){ syn('sine',330,.15,.28); syn('sine',440,.12,.22,.1); syn('sine',550,.1,.36,.2); },
+  nova:     function(){ nois(.3,.4); syn('sawtooth',80,.5,.5); [0,.1,.2,.3].forEach(function(t){ syn('sine',400+t*500,.2,.15,t); }); },
+  warn:     function(){ syn('sine',220,.3,.38); syn('sine',220,.3,.28,.4); },
+  boss:     function(){ [110,98,87,82].forEach(function(f,i){ syn('sawtooth',f,.5,.4,i*.18); }); nois(.6,.15); },
+  victory:  function(){ var notes=[523,659,784,1047,1319,1047,784,659,523]; notes.forEach(function(f,i){ syn('sine',f,.3,.3,i*.1); }); },
+  daily:    function(){ [440,550,660,880,1100].forEach(function(f,i){ syn('triangle',f,.2,.25,i*.08); }); },
+  collect:  function(){ syn('sine',800,.1,.2); syn('sine',1000,.08,.18,.06); },
+  coin:     function(){ syn('triangle',1200,.12,.25); syn('triangle',1500,.1,.2,.06); syn('triangle',1800,.08,.18,.12); }
+};
+function playSound(n) { if (SFX[n]) SFX[n](); }
+
+// ── COUNTRY DATA ──
+var COUNTRIES = [
+  {n:'India',f:'🇮🇳',d:'+91',i:'IN'},{n:'United States',f:'🇺🇸',d:'+1',i:'US'},
+  {n:'United Kingdom',f:'🇬🇧',d:'+44',i:'GB'},{n:'Pakistan',f:'🇵🇰',d:'+92',i:'PK'},
+  {n:'Bangladesh',f:'🇧🇩',d:'+880',i:'BD'},{n:'Nepal',f:'🇳🇵',d:'+977',i:'NP'},
+  {n:'Sri Lanka',f:'🇱🇰',d:'+94',i:'LK'},{n:'UAE',f:'🇦🇪',d:'+971',i:'AE'},
+  {n:'Saudi Arabia',f:'🇸🇦',d:'+966',i:'SA'},{n:'Canada',f:'🇨🇦',d:'+1',i:'CA'},
+  {n:'Australia',f:'🇦🇺',d:'+61',i:'AU'},{n:'Germany',f:'🇩🇪',d:'+49',i:'DE'},
+  {n:'France',f:'🇫🇷',d:'+33',i:'FR'},{n:'Italy',f:'🇮🇹',d:'+39',i:'IT'},
+  {n:'Spain',f:'🇪🇸',d:'+34',i:'ES'},{n:'Russia',f:'🇷🇺',d:'+7',i:'RU'},
+  {n:'China',f:'🇨🇳',d:'+86',i:'CN'},{n:'Japan',f:'🇯🇵',d:'+81',i:'JP'},
+  {n:'South Korea',f:'🇰🇷',d:'+82',i:'KR'},{n:'Singapore',f:'🇸🇬',d:'+65',i:'SG'},
+  {n:'Malaysia',f:'🇲🇾',d:'+60',i:'MY'},{n:'Indonesia',f:'🇮🇩',d:'+62',i:'ID'},
+  {n:'Philippines',f:'🇵🇭',d:'+63',i:'PH'},{n:'Thailand',f:'🇹🇭',d:'+66',i:'TH'},
+  {n:'Vietnam',f:'🇻🇳',d:'+84',i:'VN'},{n:'Nigeria',f:'🇳🇬',d:'+234',i:'NG'},
+  {n:'South Africa',f:'🇿🇦',d:'+27',i:'ZA'},{n:'Kenya',f:'🇰🇪',d:'+254',i:'KE'},
+  {n:'Egypt',f:'🇪🇬',d:'+20',i:'EG'},{n:'Brazil',f:'🇧🇷',d:'+55',i:'BR'},
+  {n:'Mexico',f:'🇲🇽',d:'+52',i:'MX'},{n:'Argentina',f:'🇦🇷',d:'+54',i:'AR'},
+  {n:'Netherlands',f:'🇳🇱',d:'+31',i:'NL'},{n:'Sweden',f:'🇸🇪',d:'+46',i:'SE'},
+  {n:'Turkey',f:'🇹🇷',d:'+90',i:'TR'},{n:'Qatar',f:'🇶🇦',d:'+974',i:'QA'},
+  {n:'Kuwait',f:'🇰🇼',d:'+965',i:'KW'},{n:'Oman',f:'🇴🇲',d:'+968',i:'OM'},
+  {n:'Afghanistan',f:'🇦🇫',d:'+93',i:'AF'},{n:'New Zealand',f:'🇳🇿',d:'+64',i:'NZ'},
+  {n:'Portugal',f:'🇵🇹',d:'+351',i:'PT'},{n:'Poland',f:'🇵🇱',d:'+48',i:'PL'},
+  {n:'Ukraine',f:'🇺🇦',d:'+380',i:'UA'},{n:'Israel',f:'🇮🇱',d:'+972',i:'IL'},
+  {n:'Iran',f:'🇮🇷',d:'+98',i:'IR'},{n:'Myanmar',f:'🇲🇲',d:'+95',i:'MM'}
+];
+var selC = COUNTRIES[0];
+
+function buildCList(list) {
+  var el = document.getElementById('c-list'); if (!el) return;
+  el.innerHTML = list.map(function(c) {
+    var idx = COUNTRIES.indexOf(c);
+    return '<div class="c-item" onclick="pickC('+idx+')"><span class="ci-f">'+c.f+'</span><span class="ci-n">'+c.n+'</span><span class="ci-d">'+c.d+'</span></div>';
+  }).join('');
+}
+function filterC(q) {
+  var list = q ? COUNTRIES.filter(function(c){ return c.n.toLowerCase().indexOf(q.toLowerCase())>-1||c.d.indexOf(q)>-1; }) : COUNTRIES;
+  buildCList(list);
+}
+function pickC(idx) {
+  selC = COUNTRIES[idx];
+  var fl = document.getElementById('sel-flag'), cd = document.getElementById('sel-code');
+  if (fl) fl.textContent = selC.f;
+  if (cd) cd.textContent = selC.d;
+  closeDrop();
+}
+function toggleDrop() {
+  var d = document.getElementById('c-drop'); if (!d) return;
+  if (d.classList.contains('open')) { closeDrop(); }
+  else { d.classList.add('open'); buildCList(COUNTRIES); setTimeout(function(){ var s=document.getElementById('c-srch');if(s)s.focus(); },50); }
+}
+function closeDrop() {
+  var d = document.getElementById('c-drop'); if (!d) return;
+  d.classList.remove('open');
+  var s = document.getElementById('c-srch'); if (s) s.value='';
+  buildCList(COUNTRIES);
+}
+
+// ── OTP FLOW ──
+var DEMO_OTP = '123456';
+var pendPhone = '', resendInt = null;
+function setMsg(id,txt,type){ var el=document.getElementById(id);if(!el)return;el.textContent=txt;el.className='smsg '+type; }
+function clearMsg(id){ var el=document.getElementById(id);if(el)el.className='smsg'; }
+
+function doSend() {
+  var num = document.getElementById('ph-inp').value.replace(/\D/g,'');
+  if (!num || num.length < 5) { setMsg('s1msg','⚠️ Enter a valid phone number.','err'); return; }
+  var btn = document.getElementById('send-btn');
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span> Sending…';
+  clearMsg('s1msg');
+  setTimeout(function() {
+    pendPhone = selC.d+' '+num;
+    document.getElementById('step1').style.display='none';
+    document.getElementById('step2').style.display='block';
+    document.getElementById('otp-to').textContent=pendPhone;
+    resetDigits();
+    setMsg('s2msg','✅ OTP sent! (Demo: use 1 2 3 4 5 6)','ok');
+    setTimeout(function(){ var d=document.getElementById('d0');if(d)d.focus(); },100);
+    startResend();
+    btn.disabled=false; btn.innerHTML='📱 SEND OTP';
+    playSound('otpSent');
+  }, 1100);
+}
+function resetDigits() { for(var i=0;i<6;i++){var d=document.getElementById('d'+i);if(d){d.value='';d.className='otp-d';}}}
+function startResend() {
+  var s=30, btn=document.getElementById('rbtn'), tm=document.getElementById('rtimer');
+  if(btn)btn.disabled=true; clearInterval(resendInt);
+  resendInt = setInterval(function(){
+    s--; if(tm)tm.textContent=s>0?'('+s+'s)':'';
+    if(s<=0){clearInterval(resendInt);if(btn)btn.disabled=false;}
+  },1000);
+}
+function doResend() { resetDigits();clearMsg('s2msg');setMsg('s2msg','✅ OTP resent! (Demo: 1 2 3 4 5 6)','ok');playSound('otpSent');startResend();setTimeout(function(){var d=document.getElementById('d0');if(d)d.focus();},100); }
+function goBack() { document.getElementById('step2').style.display='none';document.getElementById('step1').style.display='block';var pi=document.getElementById('ph-inp');if(pi)pi.value='';clearMsg('s1msg');clearInterval(resendInt);resetDigits(); }
+function di(i) {
+  var el=document.getElementById('d'+i); if(!el)return;
+  el.value=el.value.replace(/\D/g,'').slice(-1);
+  el.classList.toggle('filled',!!el.value);
+  if(el.value&&i<5){var nx=document.getElementById('d'+(i+1));if(nx)nx.focus();}
+  var all=[0,1,2,3,4,5].map(function(j){var d=document.getElementById('d'+j);return d?d.value:'';});
+  if(all.every(function(v){return v.length===1;})) setTimeout(doVerify,200);
+}
+function dk(e,i) {
+  if(e.key==='Backspace'){var el=document.getElementById('d'+i);if(!el)return;if(!el.value&&i>0){var pv=document.getElementById('d'+(i-1));if(pv)pv.focus();}el.classList.remove('filled');}
+  if(e.key==='ArrowLeft'&&i>0){var pv2=document.getElementById('d'+(i-1));if(pv2)pv2.focus();}
+  if(e.key==='ArrowRight'&&i<5){var nx2=document.getElementById('d'+(i+1));if(nx2)nx2.focus();}
+}
+function doVerify() {
+  var otp=[0,1,2,3,4,5].map(function(i){var d=document.getElementById('d'+i);return d?d.value:'';}).join('');
+  if(otp.length<6){setMsg('s2msg','⚠️ Enter all 6 digits.','err');return;}
+  var btn=document.getElementById('verify-btn');
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span> Verifying…';
+  setTimeout(function(){
+    if(otp===DEMO_OTP){
+      setMsg('s2msg','✅ Verified! Welcome to TIME DEBT…','ok');
+      playSound('loginOk');
+      var num=document.getElementById('ph-inp').value.replace(/\D/g,'');
+      var avatars=['⚔️','🔮','🌙','⚡','🗡️','💀','🔱','🌟'];
+      user={name:'Player '+num.slice(-4),phone:pendPhone,avatar:avatars[Math.floor(Math.random()*avatars.length)],joined:Date.now()};
+      checkDailyStreak();
+      setTimeout(loginSuccess,700);
+    } else {
+      for(var i=0;i<6;i++){var d=document.getElementById('d'+i);if(d)d.classList.add('err');}
+      setTimeout(function(){for(var i=0;i<6;i++){var d=document.getElementById('d'+i);if(d)d.classList.remove('err');}},500);
+      setMsg('s2msg','❌ Wrong OTP — Demo OTP is 1 2 3 4 5 6','err');
+      playSound('errSnd');
+      btn.disabled=false; btn.innerHTML='✅ VERIFY & ENTER';
+    }
+  },800);
+}
+
+// ── SKIN SYSTEM ──
+var SKINS = [
+  { id:'classic',   name:'Classic',    player:['🧒','🧑','🧓','👴'], trail:'#c9a84c',  enemyGlow:'#ff4444', bg:'#1a1208' },
+  { id:'phantom',   name:'Phantom',    player:['👻','👻','👻','💀'], trail:'#88aaff',  enemyGlow:'#aa44ff', bg:'#0a0818' },
+  { id:'cyber',     name:'Cyber',      player:['🤖','🤖','⚙️','💿'],  trail:'#00ffcc',  enemyGlow:'#00eeff', bg:'#001a18' },
+  { id:'medieval',  name:'Medieval',   player:['🧝','🧙','🧙','🧝‍♂️'], trail:'#88ff44', enemyGlow:'#44ff88', bg:'#0a1408' },
+  { id:'space',     name:'Space',      player:['👨‍🚀','👨‍🚀','👩‍🚀','🛸'], trail:'#ffaa00', enemyGlow:'#ffdd00', bg:'#04050f' },
+  { id:'inferno',   name:'Inferno',    player:['😈','😈','👿','💀'], trail:'#ff4400',  enemyGlow:'#ff2200', bg:'#1a0800' }
+];
+var activeSkin = SKINS[0];
+
+function getSkin() { return activeSkin; }
+function setSkin(id) {
+  var found = SKINS.find(function(s){ return s.id===id; });
+  if (found) { activeSkin = found; prefs.skin=id; savePrefs(); buildSkinGrid(); showToast('Skin: '+found.name+' ✨'); playSound('collect'); }
+}
+function buildSkinGrid() {
+  var el = document.getElementById('skin-grid'); if (!el) return;
+  el.innerHTML = SKINS.map(function(s){
+    var isActive = s.id === (prefs.skin||'classic');
+    return '<div class="skin-card'+(isActive?' active':'')+'" onclick="setSkin(\''+s.id+'\')">'+
+      '<span class="skin-card-icon">'+s.player[0]+'</span>'+
+      '<span class="skin-card-name">'+s.name+'</span>'+
+      '</div>';
+  }).join('');
+}
+function getPlayerEmoji(ar) {
+  var s = getSkin(), idx = ar<0.25?0:ar<0.5?1:ar<0.75?2:3;
+  return s.player[idx];
+}
+
+// ── BACKGROUND MUSIC ENGINE ──
+var bgMusic = { playing:false, nodes:[], ctx:null, enabled:true, vol:0.18, trackIdx:0 };
+var MUSIC_TRACKS = [
+  { name:'Void Ambient',   tempo:0.4, notes:[220,277,330,392,440], bass:[55,73,110] },
+  { name:'Time\'s Edge',   tempo:0.6, notes:[330,415,494,554,659], bass:[82,110,165] },
+  { name:'Reaper\'s March',tempo:0.5, notes:[262,311,370,440,523], bass:[65,87,131] }
+];
+var bgMusicTimer = null, bgBeatTimer = null;
+
+function startBgMusic() {
+  if (!sndOn || !bgMusic.enabled) return;
+  stopBgMusic();
+  try {
+    var c = getActx();
+    var track = MUSIC_TRACKS[bgMusic.trackIdx % MUSIC_TRACKS.length];
+    var masterGain = c.createGain();
+    masterGain.gain.setValueAtTime(bgMusic.vol * masterVol, c.currentTime);
+    masterGain.connect(c.destination);
+    bgMusic.nodes = [masterGain];
+    bgMusic.playing = true;
+    var beatLen = 60 / (track.tempo * 60);
+    var beatCount = 0;
+    function playBeat() {
+      if (!bgMusic.playing || !sndOn) return;
+      var now = c.currentTime;
+      var noteIdx = beatCount % track.notes.length;
+      var bassIdx = Math.floor(beatCount / 4) % track.bass.length;
+      // Melody note
+      var osc = c.createOscillator(); var g = c.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(track.notes[noteIdx], now);
+      g.gain.setValueAtTime(0.0, now); g.gain.linearRampToValueAtTime(0.18, now+0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, now+beatLen*0.8);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(now); osc.stop(now + beatLen);
+      // Bass (every 4 beats)
+      if (beatCount % 4 === 0) {
+        var bosc = c.createOscillator(); var bg2 = c.createGain();
+        bosc.type = 'sine'; bosc.frequency.setValueAtTime(track.bass[bassIdx], now);
+        bg2.gain.setValueAtTime(0.22, now); bg2.gain.exponentialRampToValueAtTime(0.001, now+beatLen*3.5);
+        bosc.connect(bg2); bg2.connect(masterGain);
+        bosc.start(now); bosc.stop(now + beatLen*4);
+      }
+      beatCount++;
+      bgBeatTimer = setTimeout(playBeat, beatLen * 1000);
+    }
+    playBeat();
+    updMusicBar(true, track.name);
+  } catch(e) { console.log('Music error:', e); }
+}
+function stopBgMusic() {
+  bgMusic.playing = false;
+  clearTimeout(bgBeatTimer);
+  bgMusic.nodes.forEach(function(n){ try{ n.disconnect(); }catch(e){} });
+  bgMusic.nodes = [];
+  updMusicBar(false, '');
+}
+function toggleBgMusic() {
+  bgMusic.enabled = !bgMusic.enabled;
+  if (bgMusic.enabled) { startBgMusic(); showToast('Music ON 🎵'); }
+  else { stopBgMusic(); showToast('Music OFF 🔇'); }
+  prefs.music = bgMusic.enabled; savePrefs();
+  var mb = document.getElementById('music-toggle-btn');
+  if (mb) mb.textContent = bgMusic.enabled ? '⏸' : '▶';
+}
+function nextTrack() {
+  bgMusic.trackIdx = (bgMusic.trackIdx + 1) % MUSIC_TRACKS.length;
+  if (bgMusic.playing) { stopBgMusic(); setTimeout(startBgMusic, 100); }
+  else { var t=MUSIC_TRACKS[bgMusic.trackIdx]; updMusicBar(false, t.name); }
+}
+function updMusicBar(playing, name) {
+  var bar = document.getElementById('music-bar');
+  var trk = document.getElementById('music-track-name');
+  var btn = document.getElementById('music-toggle-btn');
+  if (!bar) return;
+  if (name) { bar.classList.add('visible'); if(trk)trk.textContent=name; }
+  if (btn) btn.textContent = playing ? '⏸' : '▶';
+}
+
+// ── TUTORIAL SYSTEM ──
+var tutStep = 0;
+var TUT_STEPS = [
+  { icon:'⏳', title:'Welcome to TIME DEBT', desc:'You start at <b>age 25</b>. Every second you age automatically. Reach <b>age 80</b> and your time is up!', demo:'Your goal: survive as long as possible and score points.' },
+  { icon:'🕹️', title:'How to Move', desc:'On <b>desktop</b>: use WASD or Arrow Keys. On <b>mobile</b>: drag the joystick in the bottom-left corner.', demo:'You can also drag your finger anywhere on the game canvas.' },
+  { icon:'💀', title:'Avoid Enemies', desc:'Emoji enemies chase you across the screen. Getting hit costs <b>HP and years</b>. Lose all HP or reach age 80 — game over!', demo:'💀 🕷️ 👻 🦂 🐍 🦇 🧟 💣 — each speeds up as you level up.' },
+  { icon:'⭐', title:'Collect Power-ups', desc:'Grab <b>⭐ Stars</b> for score, <b>💊 Health</b> for HP, <b>⌛ Hourglasses</b> to recover years, <b>💰 Coins</b> for 2× score, <b>✨ Blessings</b> for full restore!', demo:'Tip: grab 💰 coins BEFORE collecting ⭐ stars for maximum points.' },
+  { icon:'💥', title:'Use Abilities Wisely', desc:'4 abilities cost years of your life. <b>Dash</b>(-2yr) escapes, <b>Freeze</b>(-5yr) stops enemies, <b>Shield</b>(-3yr) makes you invincible, <b>Nova</b>(-8yr) destroys all!', demo:'Keys 1/2/3/4 on desktop. Tap buttons on mobile.' },
+  { icon:'👑', title:'Defeat The Reaper', desc:'Survive 10 levels to face <b>The Reaper</b> — a two-phase boss that enrages at 40% HP. Use Shield and Nova to survive!', demo:'Victory awaits those who conquer all 10 levels. Good luck, mortal!' }
+];
+function showTutorial() {
+  tutStep = 0; renderTutStep();
+  document.getElementById('tutorial-ov').classList.add('show');
+  playSound('click');
+}
+function renderTutStep() {
+  var steps = document.querySelectorAll('.tut-step');
+  var dots  = document.querySelectorAll('.tut-dot');
+  steps.forEach(function(s,i){ s.classList.toggle('active', i===tutStep); });
+  dots.forEach(function(d,i){ d.classList.toggle('active', i===tutStep); });
+  var nb = document.getElementById('tut-next-btn');
+  if (nb) nb.textContent = tutStep >= TUT_STEPS.length-1 ? '▶ START GAME!' : 'NEXT →';
+}
+function tutNext() {
+  if (tutStep >= TUT_STEPS.length-1) {
+    document.getElementById('tutorial-ov').classList.remove('show');
+    startGame(false);
+  } else { tutStep++; renderTutStep(); playSound('click'); }
+}
+function tutPrev() {
+  if (tutStep > 0) { tutStep--; renderTutStep(); playSound('click'); }
+}
+function closeTutorial() {
+  document.getElementById('tutorial-ov').classList.remove('show');
+  prefs.tutDone = true; savePrefs();
+}
+
+// ── DAILY STREAK ──
+function checkDailyStreak() {
+  var today = new Date().toDateString();
+  var lastDay = localStorage.getItem('tdLastDay') || '';
+  var yesterday = new Date(Date.now()-86400000).toDateString();
+  if (lastDay === today) return;
+  if (lastDay === yesterday) {
+    prefs.streak = (prefs.streak||0) + 1;
+  } else if (lastDay !== today) {
+    prefs.streak = 1;
+  }
+  localStorage.setItem('tdLastDay', today);
+  savePrefs();
+}
+function getDailyTimer() {
+  var now = new Date();
+  var midnight = new Date(now); midnight.setHours(24,0,0,0);
+  var diff = midnight - now;
+  var h = Math.floor(diff/3600000);
+  var m = Math.floor((diff%3600000)/60000);
+  var s = Math.floor((diff%60000)/1000);
+  return (h<10?'0':'')+h+':'+(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+}
+
+// ── USER STATE & PERSISTENCE ──
+var user = null;
+var stats = { lv:1, sc:0, gm:0, ag:25, totalTime:0, kills:0, bestLv:1 };
+var prefs = { sound:true, vol:0.8, diff:'normal', streak:0, dailyDone:false, dailyDate:'' };
+var lb = [];
+
+function saveAll() {
+  try {
+    if (user) localStorage.setItem('tdu', JSON.stringify(user));
+    localStorage.setItem('tds', JSON.stringify(stats));
+    localStorage.setItem('tdp', JSON.stringify(prefs));
+    localStorage.setItem('tdlb', JSON.stringify(lb));
+  } catch(e) {}
+}
+function savePrefs() {
+  try { localStorage.setItem('tdp', JSON.stringify(prefs)); } catch(e) {}
+}
+function loadAll() {
+  try {
+    var u=localStorage.getItem('tdu');
+    var s=localStorage.getItem('tds');
+    var p=localStorage.getItem('tdp');
+    var l=localStorage.getItem('tdlb');
+    if (u) user=JSON.parse(u);
+    if (s) stats=JSON.parse(s);
+    if (p) prefs=JSON.parse(p);
+    if (l) lb=JSON.parse(l);
+    if (!lb||!lb.length) seedLB();
+    // apply prefs
+    sndOn = prefs.sound !== false;
+    masterVol = prefs.vol || 0.8;
+    bgMusic.enabled = prefs.music !== false;
+    // restore skin
+    var savedSkin = SKINS.find(function(s){ return s.id===(prefs.skin||'classic'); });
+    if (savedSkin) activeSkin = savedSkin;
+    var sb = document.getElementById('snd-tog');
+    if (sb) sb.textContent = sndOn ? '🔊' : '🔇';
+  } catch(e) { seedLB(); }
+}
+function seedLB() {
+  lb=[
+    {nm:'ShadowMaster',sc:9820,ag:67,lv:8,av:'💀',diff:'hard'},
+    {nm:'TimeThief',sc:7950,ag:58,lv:6,av:'🔮',diff:'normal'},
+    {nm:'AgelessOne',sc:6200,ag:72,lv:5,av:'⚡',diff:'normal'},
+    {nm:'VoidWalker',sc:4450,ag:45,lv:4,av:'🗡️',diff:'normal'},
+    {nm:'EternalSoul',sc:3100,ag:38,lv:3,av:'🌟',diff:'easy'},
+    {nm:'DeathDealer',sc:2400,ag:62,lv:3,av:'⚔️',diff:'hard'},
+    {nm:'TimeLord',sc:1800,ag:34,lv:2,av:'🌙',diff:'normal'},
+    {nm:'PhantomAge',sc:1200,ag:30,lv:2,av:'🔱',diff:'easy'}
+  ];
+}
+
+function loginSuccess() {
+  saveAll();
+  refreshMenuStats();
+  showScreen('menu');
+  showToast('Welcome, '+user.name+'! The void awaits ⚔️');
+  // Check daily
+  var today=new Date().toDateString();
+  if(prefs.dailyDate!==today){
+    prefs.dailyDone=false; savePrefs();
+  }
+}
+function refreshMenuStats() {
+  var un=document.getElementById('menu-uname');
+  var msc=document.getElementById('menu-sc');
+  var mlv=document.getElementById('menu-lv');
+  var mgm=document.getElementById('menu-gm');
+  if(un)un.textContent=user?user.name:'Traveler';
+  if(msc)msc.textContent=stats.sc.toLocaleString();
+  if(mlv)mlv.textContent=stats.bestLv||stats.lv;
+  if(mgm)mgm.textContent=stats.gm;
+  // daily banner countdown
+  var dt=document.getElementById('daily-timer');
+  if(dt)dt.textContent=getDailyTimer();
+  // daily done?
+  var db=document.getElementById('daily-banner');
+  if(db){
+    var today=new Date().toDateString();
+    if(prefs.dailyDone&&prefs.dailyDate===today){
+      db.style.opacity='0.5';
+      var dtt=db.querySelector('.daily-title-text');
+      if(dtt)dtt.textContent='✅ Daily done! Come back tomorrow';
+    }
+  }
+}
+function logout() {
+  user=null; localStorage.removeItem('tdu');
+  goBack(); showScreen('login'); showToast('Until next time…');
+}
+
+// ── DIFFICULTY ──
+var DIFF = {
+  easy:   {arBase:0.005, arScale:0.0012, spBase:0.7, spScale:0.15, hpDmg:15, ageDmg:2, label:'Novice'},
+  normal: {arBase:0.008, arScale:0.002,  spBase:0.8, spScale:0.2,  hpDmg:20, ageDmg:3, label:'Seeker'},
+  hard:   {arBase:0.012, arScale:0.003,  spBase:1.0, spScale:0.28, hpDmg:28, ageDmg:4, label:'Void Master'}
+};
+function getDiff() { return DIFF[prefs.diff||'normal']; }
+
+// ── GAME STATE ──
+var canvas, ctx, raf, gRun=false, gPause=false;
+var isDailyRun=false, dailySeed=0;
+
+var G = {
+  age:25, maxAge:80, hp:100, mhp:100, sc:0, lv:1,
+  enemies:[], parts:[], colls:[], projectiles:[],
+  px:0, py:0, shield:false, shieldTimer:0,
+  keys:{l:false,r:false,u:false,d:false},
+  ar:0.008, st:0, ct:0, lp:0, lt:100,
+  frozen:false, ft:0,
+  cd:{dash:0,freeze:0,shield:0,nova:0},
+  wp:false, combo:0, comboTimer:0,
+  bossActive:false, bossHp:0, bossMaxHp:0, bossSpawned:false,
+  mult:1, multTimer:0,
+  killCount:0, sessionTime:0,
+  screenShake:0
+};
+
+function showPowerupAnnounce(txt) {
+  var el = document.getElementById('powerup-announce'); if (!el) return;
+  el.textContent = txt;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  setTimeout(function(){ el.classList.remove('show'); }, 2100);
+}
+
+function startGame(daily) {
+  isDailyRun = !!daily;
+  canvas = document.getElementById('gc');
+  ctx = canvas.getContext('2d');
+  var w = Math.min(480, window.innerWidth);
+  canvas.width = w; canvas.height = window.innerHeight;
+  G.px=w/2; G.py=canvas.height/2;
+  showScreen('game');
+  resetG(); gRun=true; gPause=false;
+  cancelAnimationFrame(raf);
+  canvas.setAttribute('tabindex','0'); canvas.style.outline='none';
+  setTimeout(function(){ canvas.focus(); },80);
+  gameLoop();
+  saveCheckpoint(); // checkpoint at level start
+  playSound('click');
+  if (daily) { showToast('⚡ Daily Challenge Started!',2000); playSound('daily'); }
+  // Start background music
+  if (prefs.music !== false) { setTimeout(startBgMusic, 500); }
+}
+
+function resetG() {
+  var d = getDiff();
+  G.age=25; G.hp=100; G.mhp=100; G.sc=0; G.lv=1;
+  G.enemies=[]; G.parts=[]; G.colls=[]; G.projectiles=[];
+  G.st=0; G.ct=0; G.lp=0; G.lt=100;
+  G.frozen=false; G.ft=0;
+  G.ar=d.arBase; G.wp=false; G.combo=0; G.comboTimer=0;
+  G.cd={dash:0,freeze:0,shield:0,nova:0};
+  G.shield=false; G.shieldTimer=0;
+  G.bossActive=false; G.bossHp=0; G.bossMaxHp=0; G.bossSpawned=false;
+  G.mult=1; G.multTimer=0;
+  G.speedBoost=false; G.speedTimer=0;
+  G.rewindCharge=0;
+  G.killCount=0; G.sessionTime=0; G.screenShake=0;
+  if(canvas){ G.px=canvas.width/2; G.py=canvas.height/2; }
+  updHUD();
+}
+
+function useAbil(nm) {
+  if(!gRun||gPause)return;
+  if(G.cd[nm]>0){showToast('On cooldown!');return;}
+  var costs={dash:2,freeze:5,shield:3,nova:8};
+  var c=costs[nm];
+  var d=getDiff();
+  if(G.age+c>=G.maxAge-5){showToast('Not enough life years!');return;}
+  G.age+=c; updHUD(); spAgeP(G.px,G.py,c);
+
+  if(nm==='dash'){
+    var dx=G.keys.r?1:G.keys.l?-1:0, dy=G.keys.d?1:G.keys.u?-1:-1;
+    if(!dx&&!dy)dy=-1;
+    var nx=Math.max(16,Math.min(canvas.width-16,G.px+dx*90));
+    var ny=Math.max(70,Math.min(canvas.height-155,G.py+dy*90));
+    // dash trail
+    for(var ti=0;ti<6;ti++){
+      var tx=G.px+(nx-G.px)*(ti/6), ty=G.py+(ny-G.py)*(ti/6);
+      spP(tx,ty,'#88ccff',5);
+    }
+    G.px=nx; G.py=ny;
+    G.cd.dash=100; G.screenShake=4; playSound('dash');
+  }
+  if(nm==='freeze'){G.frozen=true;G.ft=200;G.cd.freeze=280;spP(canvas.width/2,canvas.height/2,'#88aaff',40);showToast('Time Frozen! ❄️');playSound('freeze');}
+  if(nm==='shield'){G.shield=true;G.shieldTimer=240;G.cd.shield=220;spP(G.px,G.py,'#ffdd44',25);showToast('Shield Active! 🛡️');playSound('shield');}
+  if(nm==='nova'){
+    var killed=0;
+    G.enemies.forEach(function(e){
+      if(!e.isBoss){e.dead=true;spP(e.x,e.y,'#ff6644',22);G.sc+=50;killed++;}
+      else{e.hp-=30;if(e.hp<=0){e.dead=true;spP(e.x,e.y,'#ffaa44',40);G.sc+=500;killed++;}}
+    });
+    G.enemies=G.enemies.filter(function(e){return!e.dead;});
+    G.killCount+=killed; G.combo+=killed; G.comboTimer=120;
+    G.cd.nova=550;
+    for(var ri=0;ri<3;ri++) spRing(canvas.width/2,canvas.height/2,40+ri*60,'#ff8844');
+    showToast('💥 Time Nova! +'+killed*50);playSound('nova');
+    G.screenShake=10;
+  }
+}
+
+function spP(x,y,col,n){
+  n=n||15;
+  for(var i=0;i<n;i++){
+    var a=(Math.PI*2/n)*i+Math.random()*0.5;
+    G.parts.push({x:x,y:y,vx:Math.cos(a)*(2+Math.random()*3.5),vy:Math.sin(a)*(2+Math.random()*3.5),life:1,dec:0.018+Math.random()*0.028,r:2+Math.random()*3.5,col:col});
+  }
+}
+function spRing(x,y,r,col){
+  for(var i=0;i<24;i++){
+    var a=(Math.PI*2/24)*i;
+    G.parts.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,vx:Math.cos(a)*1.5,vy:Math.sin(a)*1.5,life:1,dec:0.035,r:2.5,col:col});
+  }
+}
+function spAgeP(x,y,yr){
+  for(var i=0;i<yr*4;i++) G.parts.push({x:x+(Math.random()-.5)*35,y:y+(Math.random()-.5)*35,vx:(Math.random()-.5)*2.5,vy:-1.5-Math.random()*2.5,life:1,dec:.022,r:2+Math.random()*2,col:'#c9a84c'});
+}
+function spTextParticle(x,y,txt,col){
+  G.parts.push({x:x,y:y,vx:(Math.random()-.5)*1.5,vy:-2-Math.random()*2,life:1,dec:.018,r:0,col:col,txt:txt});
+}
+
+function spEn(){
+  var d=getDiff(), s=Math.floor(Math.random()*4), x, y;
+  if(s===0){x=Math.random()*canvas.width;y=-25;}
+  else if(s===1){x=Math.random()*canvas.width;y=canvas.height+25;}
+  else if(s===2){x=-25;y=Math.random()*canvas.height;}
+  else{x=canvas.width+25;y=Math.random()*canvas.height;}
+  var types=['💀','🕷️','👻','🦂','🐍','🦇','🧟','💣'];
+  // Unlock harder enemies at higher levels
+  var maxT=Math.min(types.length, 4+Math.floor(G.lv/2));
+  var type=types[Math.floor(Math.random()*maxT)];
+  var spd=d.spBase+G.lv*d.spScale+Math.random()*0.6;
+  var hp=1; if(G.lv>=5)hp=2; if(G.lv>=8)hp=3;
+  // 💣 shoots projectiles
+  G.enemies.push({x:x,y:y,type:type,sp:spd,dead:false,hp:hp,maxHp:hp,shootTimer:type==='💣'?60:0,isBoss:false,bob:Math.random()*Math.PI*2});
+}
+
+function spBoss(){
+  if(G.bossSpawned) return;
+  G.bossSpawned=true; G.bossActive=true;
+  playSound('boss');
+  // Show boss warning
+  var bw=document.getElementById('boss-warning');
+  if(bw){bw.classList.add('show');setTimeout(function(){bw.classList.remove('show');},3000);}
+  showToast('⚠️ THE REAPER AWAKENS!', 3500);
+  var side=Math.floor(Math.random()*4);
+  var x,y;
+  if(side===0){x=canvas.width/2;y=-40;}
+  else if(side===1){x=canvas.width/2;y=canvas.height+40;}
+  else if(side===2){x=-40;y=canvas.height/2;}
+  else{x=canvas.width+40;y=canvas.height/2;}
+  var bhp=80+G.lv*20;
+  G.bossMaxHp=bhp; G.bossHp=bhp;
+  G.enemies.push({x:x,y:y,type:'💀',sp:1.2+G.lv*0.15,dead:false,hp:bhp,maxHp:bhp,isBoss:true,bob:0,shootTimer:45,phase:1});
+}
+
+function spColl(){
+  var x,y,a=0;
+  do{x=50+Math.random()*(canvas.width-100);y=110+Math.random()*(canvas.height-270);a++;}
+  while(Math.sqrt((x-G.px)*(x-G.px)+(y-G.py)*(y-G.py))<90&&a<12);
+  var r=Math.random();
+  var type;
+  if(r<0.40)type='⭐';
+  else if(r<0.56)type='💊';
+  else if(r<0.70)type='⌛';
+  else if(r<0.80)type='💰';
+  else if(r<0.88)type='⚡';
+  else if(r<0.94)type='⏪';
+  else type='✨';
+  G.colls.push({x:x,y:y,type:type,pu:0,life:380+Math.random()*120});
+}
+
+function gameLoop(){ if(!gRun)return; if(!gPause)upd(); rend(); raf=requestAnimationFrame(gameLoop); }
+
+function upd(){
+  var d=getDiff();
+  G.age+=G.ar; G.sessionTime++;
+  if(G.age>=G.maxAge){trigGO('age');return;}
+
+  // Age warning
+  var ar=(G.age-25)/(G.maxAge-25);
+  if(ar>0.68&&!G.wp){G.wp=true;playSound('warn');showToast('⚠️ Your time grows short...',3000);}
+  if(ar<=0.5)G.wp=false;
+
+  // Speed boost timer
+  if(G.speedBoost){G.speedTimer--;if(G.speedTimer<=0){G.speedBoost=false;showToast('Speed boost ended');}}
+
+  // Age siren near death
+  var sirenEl=document.getElementById('age-siren');
+  if(sirenEl){
+    if(ar>0.82){sirenEl.classList.add('show');}
+    else{sirenEl.classList.remove('show');}
+  }
+
+  // Shield timer
+  if(G.shield){G.shieldTimer--;if(G.shieldTimer<=0){G.shield=false;showToast('Shield faded!');}}
+
+  // Freeze timer
+  if(G.frozen){G.ft--;if(G.ft<=0){G.frozen=false;showToast('Time flows again…');}}
+
+  // Cooldowns
+  Object.keys(G.cd).forEach(function(k){if(G.cd[k]>0)G.cd[k]--;});
+  updCDs();
+
+  // Combo decay
+  if(G.comboTimer>0){G.comboTimer--;}else{if(G.combo>0){G.combo=Math.max(0,G.combo-1);}}
+
+  // Score multiplier
+  if(G.multTimer>0){G.multTimer--;}else{G.mult=1;}
+
+  // Screen shake decay
+  if(G.screenShake>0)G.screenShake*=0.85;
+
+  // Movement
+  var sp=3.8+(G.lv*0.1)+(G.speedBoost?2.5:0);
+  if(G.keys.l)G.px-=sp; if(G.keys.r)G.px+=sp;
+  if(G.keys.u)G.py-=sp; if(G.keys.d)G.py+=sp;
+  G.px=Math.max(16,Math.min(canvas.width-16,G.px));
+  G.py=Math.max(72,Math.min(canvas.height-155,G.py));
+
+  // Enemy spawn
+  G.st++;
+  var spawnRate=Math.max(30,80-G.lv*5);
+  if(G.st>=spawnRate){spEn();if(G.lv>=5&&Math.random()<0.3)spEn();G.st=0;}
+
+  // Boss at level 10
+  if(G.lv>=10&&!G.bossSpawned) spBoss();
+
+  // Enemy update
+  if(!G.frozen){
+    G.enemies.forEach(function(e){
+      if(e.dead)return;
+      e.bob+=0.06;
+      var dx=G.px-e.x,dy=G.py-e.y,dist=Math.sqrt(dx*dx+dy*dy);
+      var spd=e.isBoss?e.sp*(e.phase||1):e.sp;
+      if(dist>0){e.x+=dx/dist*spd;e.y+=dy/dist*spd;}
+
+      // Shooting enemies (💣 and boss)
+      if(e.shootTimer>0){
+        e.shootTimer--;
+        if(e.shootTimer===0){
+          var interval=e.isBoss?30:90;
+          e.shootTimer=interval;
+          if(dist<350){
+            var ang=Math.atan2(dy,dx);
+            var numShots=e.isBoss?3:1;
+            for(var si=0;si<numShots;si++){
+              var aOff=(si-(numShots-1)/2)*0.25;
+              G.projectiles.push({x:e.x,y:e.y,vx:Math.cos(ang+aOff)*3.5,vy:Math.sin(ang+aOff)*3.5,life:80,fromBoss:e.isBoss});
+            }
+          }
+        }
+      }
+
+      // Boss phase 2
+      if(e.isBoss&&e.hp<e.maxHp*0.4&&e.phase===1){
+        e.phase=2; e.sp*=1.4; showToast('💀 REAPER ENRAGED!',2500); G.screenShake=8;
+      }
+
+      // Collision with player
+      var hitR=e.isBoss?38:22;
+      if(dist<hitR){
+        if(!G.shield){
+          e.dead=true;
+          G.hp-=d.hpDmg*(e.isBoss?2.5:1);
+          G.age+=d.ageDmg*(e.isBoss?2:1);
+          spP(G.px,G.py,'#ff4444',16);
+          G.screenShake=e.isBoss?12:6;
+          playSound('hit');
+          G.combo=0;
+          if(e.isBoss){G.bossActive=false;showToast('You wounded the Reaper…',2000);}
+          if(G.hp<=0){trigGO('hp');return;}
+        } else {
+          if(!e.isBoss)e.dead=true;
+          else e.hp-=10;
+          spP(e.x,e.y,'#ffdd44',18);
+          G.sc+=e.isBoss?100:50; playSound('eDie');
+          G.combo++;G.comboTimer=120;
+        }
+      }
+    });
+    G.enemies=G.enemies.filter(function(e){return!e.dead;});
+  }
+
+  // Projectile update
+  G.projectiles.forEach(function(p){
+    p.x+=p.vx;p.y+=p.vy;p.life--;
+    if(p.life<=0)return;
+    var dx=G.px-p.x,dy=G.py-p.y;
+    if(Math.sqrt(dx*dx+dy*dy)<14){
+      if(!G.shield){
+        p.life=0; G.hp-=d.hpDmg*0.8; G.age+=1; spP(G.px,G.py,'#ff8844',10); G.screenShake=4; playSound('hit');
+        if(G.hp<=0){trigGO('hp');return;}
+      } else {
+        p.life=0; spP(p.x,p.y,'#ffdd44',8);
+      }
+    }
+  });
+  G.projectiles=G.projectiles.filter(function(p){return p.life>0;});
+
+  // Collectibles spawn
+  G.ct++;
+  if(G.ct>110){spColl();if(G.lv>=4&&Math.random()<0.4)spColl();G.ct=0;}
+
+  // Collectible pickup
+  G.colls.forEach(function(c){
+    c.pu+=0.08; c.life--;
+    var dx=G.px-c.x,dy=G.py-c.y;
+    if(Math.sqrt(dx*dx+dy*dy)<22){
+      c.dead=true;
+      var mult=G.mult;
+      if(c.type==='⭐'){
+        var pts=Math.round((25+G.combo*5)*mult);
+        G.sc+=pts;G.lp+=20;
+        spP(c.x,c.y,'#ffdd00',16);
+        spTextParticle(c.x,c.y,'+'+pts,'#ffdd00');
+        playSound('star');G.combo++;G.comboTimer=120;
+        G.killCount++;
+      }
+      if(c.type==='💊'){G.hp=Math.min(G.mhp,G.hp+25);spP(c.x,c.y,'#44ff88',16);showToast('+25 HP 💊');playSound('health');}
+      if(c.type==='⌛'){G.age=Math.max(25,G.age-4);spP(c.x,c.y,'#aaaaff',16);showToast('-4 years ⌛');playSound('hourglass');}
+      if(c.type==='💰'){G.mult=2;G.multTimer=300;spP(c.x,c.y,'#ffd700',20);showToast('2× Score Multiplier! 💰');playSound('coin');}
+      if(c.type==='⚡'){G.speedBoost=true;G.speedTimer=300;spP(c.x,c.y,'#ffff44',20);showToast('Speed Boost! ⚡ 5 seconds');playSound('dash');showPowerupAnnounce('⚡ SPEED BOOST!');}
+      if(c.type==='⏪'){
+        var rewindYrs=Math.min(8,G.age-26);
+        G.age=Math.max(25,G.age-rewindYrs);
+        G.hp=Math.min(G.mhp,G.hp+15);
+        spRing(G.px,G.py,60,'#cc88ff');
+        spP(c.x,c.y,'#cc88ff',30);
+        showToast('⏪ Time Rewind! -'+Math.round(rewindYrs)+'yrs');
+        playSound('freeze');
+        showPowerupAnnounce('⏪ TIME REWIND!');
+      }
+      if(c.type==='✨'){G.hp=G.mhp;G.age=Math.max(25,G.age-6);spP(c.x,c.y,'#ffffff',25);showToast('Celestial blessing! ✨');playSound('lvlUp');}
+    }
+  });
+  G.colls=G.colls.filter(function(c){return!c.dead&&c.life>0;});
+
+  // Level progress
+  G.lp+=0.05;
+  if(G.lp>=G.lt) trigLC();
+
+  // Particles update
+  G.parts.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.life-=p.dec;p.vy+=0.06;});
+  G.parts=G.parts.filter(function(p){return p.life>0;});
+
+  updHUD();
+}
+
+function rend(){
+  var shX=G.screenShake>0.5?(Math.random()-0.5)*G.screenShake:0;
+  var shY=G.screenShake>0.5?(Math.random()-0.5)*G.screenShake:0;
+  ctx.save(); ctx.translate(shX,shY);
+  ctx.clearRect(-20,-20,canvas.width+40,canvas.height+40);
+
+  var ar=(G.age-25)/(G.maxAge-25);
+  // Background gradient
+  var bg=ctx.createRadialGradient(canvas.width/2,canvas.height/2,0,canvas.width/2,canvas.height/2,canvas.width);
+  bg.addColorStop(0,'rgba('+Math.floor(16+ar*35)+','+Math.floor(12+ar*6)+',8,1)');
+  bg.addColorStop(1,'rgba(4,3,2,1)');
+  ctx.fillStyle=bg; ctx.fillRect(-20,-20,canvas.width+40,canvas.height+40);
+
+  // Grid
+  ctx.strokeStyle='rgba(201,168,76,0.04)'; ctx.lineWidth=1;
+  for(var x=0;x<canvas.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke();}
+  for(var y=0;y<canvas.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();}
+
+  // Danger overlay at high age
+  if(ar>0.7){ctx.fillStyle='rgba(180,30,20,'+(ar-0.7)*0.35+')';ctx.fillRect(0,0,canvas.width,canvas.height);}
+
+  // Freeze overlay
+  if(G.frozen){ctx.fillStyle='rgba(80,130,255,0.07)';ctx.fillRect(0,0,canvas.width,canvas.height);}
+
+  // Multiplier glow
+  if(G.mult>1){ctx.fillStyle='rgba(255,215,0,0.05)';ctx.fillRect(0,0,canvas.width,canvas.height);}
+
+  // Collectibles
+  G.colls.forEach(function(c){
+    ctx.save();
+    var alpha=0.75+0.25*Math.sin(c.pu);
+    ctx.globalAlpha=alpha;
+    ctx.font='20px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    var gclr=c.type==='⭐'?'#ffdd00':c.type==='💊'?'#44ff88':c.type==='⌛'?'#aaaaff':c.type==='💰'?'#ffd700':'#ffffff';
+    ctx.shadowColor=gclr; ctx.shadowBlur=18+6*Math.sin(c.pu);
+    var yOff=Math.sin(c.pu)*4;
+    ctx.fillText(c.type,c.x,c.y+yOff);
+    // Fading indicator
+    if(c.life<80){ctx.globalAlpha=alpha*(c.life/80);ctx.beginPath();ctx.arc(c.x,c.y,16,0,(c.life/80)*Math.PI*2);ctx.strokeStyle=gclr;ctx.lineWidth=1.5;ctx.stroke();}
+    ctx.restore();
+  });
+
+  // Projectiles
+  G.projectiles.forEach(function(p){
+    ctx.save();
+    ctx.globalAlpha=p.life/80;
+    ctx.beginPath(); ctx.arc(p.x,p.y,5,0,Math.PI*2);
+    ctx.fillStyle=p.fromBoss?'#ff4444':'#ff8844';
+    ctx.shadowColor=p.fromBoss?'#ff0000':'#ff8800'; ctx.shadowBlur=10;
+    ctx.fill(); ctx.restore();
+  });
+
+  // Enemies
+  G.enemies.forEach(function(e){
+    ctx.save();
+    var bobY=Math.sin(e.bob)*3;
+    if(e.isBoss){
+      // Boss HP bar
+      var bw=100, bh=8, bx=e.x-bw/2, by=e.y-42+bobY;
+      ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.roundRect(bx,by,bw,bh,4); ctx.fill();
+      var bPct=e.hp/e.maxHp;
+      ctx.fillStyle=bPct>0.5?'#e74c3c':'#ff4444';
+      ctx.shadowColor='#ff2222'; ctx.shadowBlur=8;
+      ctx.beginPath(); ctx.roundRect(bx,by,bw*bPct,bh,4); ctx.fill();
+      ctx.font='36px serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.shadowColor=G.frozen?'#4488ff':'#ff2200'; ctx.shadowBlur=25;
+      if(G.frozen)ctx.globalAlpha=0.6;
+      ctx.fillText(e.type,e.x,e.y+bobY);
+      // Phase 2 aura
+      if(e.phase===2){
+        ctx.beginPath();ctx.arc(e.x,e.y+bobY,28+Math.sin(e.bob*3)*4,0,Math.PI*2);
+        ctx.strokeStyle='rgba(255,50,0,0.4)';ctx.lineWidth=2;ctx.stroke();
+      }
+    } else {
+      // Multi-HP indicator
+      if(e.maxHp>1){
+        for(var hi=0;hi<e.maxHp;hi++){
+          ctx.fillStyle=hi<e.hp?'#e74c3c':'rgba(255,255,255,0.2)';
+          ctx.beginPath();ctx.arc(e.x-5+(hi*6),e.y-18,3,0,Math.PI*2);ctx.fill();
+        }
+      }
+      ctx.font='22px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.shadowColor=G.frozen?'#4488ff':'#ff4444'; ctx.shadowBlur=10;
+      if(G.frozen){ctx.globalAlpha=0.65;}
+      ctx.fillText(e.type,e.x,e.y+bobY);
+    }
+    ctx.restore();
+  });
+
+  // Player
+  ctx.save();
+  // Speed boost trail
+  if(G.speedBoost){
+    var skin=getSkin();
+    for(var ti=0;ti<3;ti++){
+      spP(G.px+(Math.random()-0.5)*8,G.py+(Math.random()-0.5)*8,skin.trail,2);
+    }
+    ctx.shadowColor=skin.trail; ctx.shadowBlur=30;
+  }
+  if(G.shield){
+    ctx.beginPath(); ctx.arc(G.px,G.py,26,0,Math.PI*2);
+    var sa=0.45+0.3*Math.sin(Date.now()*0.012);
+    ctx.strokeStyle='rgba(255,220,50,'+sa+')'; ctx.lineWidth=3;
+    ctx.shadowColor='#ffdd44'; ctx.shadowBlur=18; ctx.stroke();
+    ctx.fillStyle='rgba(255,220,50,0.08)'; ctx.fill();
+  }
+  var playerEmoji=getPlayerEmoji(ar);
+  ctx.shadowColor=ar<0.3?'#88ffaa':ar<0.6?'#ffdd44':'#ff6644'; ctx.shadowBlur=22;
+  ctx.font='30px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(playerEmoji,G.px,G.py);
+  ctx.restore();
+
+  // Combo display
+  if(G.combo>=3){
+    ctx.save();
+    ctx.globalAlpha=Math.min(1,G.comboTimer/30);
+    ctx.font='bold 14px sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle='#ffdd44'; ctx.shadowColor='#ffdd44'; ctx.shadowBlur=10;
+    ctx.fillText('COMBO ×'+G.combo,G.px,G.py-45);
+    ctx.restore();
+  }
+
+  // Multiplier indicator
+  if(G.mult>1){
+    ctx.save(); ctx.font='bold 12px sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle='#ffd700'; ctx.shadowColor='#ffd700'; ctx.shadowBlur=8;
+    ctx.fillText('2× SCORE ('+(Math.ceil(G.multTimer/60))+'s)',canvas.width/2,88);
+    ctx.restore();
+  }
+
+  // Particles
+  G.parts.forEach(function(p){
+    ctx.save(); ctx.globalAlpha=p.life;
+    if(p.txt){
+      ctx.font='bold 13px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillStyle=p.col; ctx.shadowColor=p.col; ctx.shadowBlur=6;
+      ctx.fillText(p.txt,p.x,p.y);
+    } else {
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.col; ctx.shadowColor=p.col; ctx.shadowBlur=4; ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  // Joystick hint
+  ctx.save(); ctx.globalAlpha=0.32;
+  ctx.beginPath(); ctx.arc(70,canvas.height-90,50,0,Math.PI*2);
+  ctx.strokeStyle='#c9a84c'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='rgba(201,168,76,0.08)'; ctx.fill();
+  var jdx=(G.keys.r?22:G.keys.l?-22:0);
+  var jdy=(G.keys.d?22:G.keys.u?-22:0);
+  ctx.beginPath(); ctx.arc(70+jdx,canvas.height-90+jdy,18,0,Math.PI*2);
+  ctx.fillStyle='rgba(201,168,76,0.7)'; ctx.fill();
+  ctx.globalAlpha=0.4;
+  ctx.fillStyle='#c9a84c'; ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('MOVE',70,canvas.height-30);
+  ctx.restore();
+
+  // First-play hint
+  if(G.sc===0&&G.age<27.5){
+    ctx.save(); ctx.globalAlpha=0.55;
+    ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(canvas.width/2-140,canvas.height/2+45,280,34,8);
+    else { ctx.rect(canvas.width/2-140,canvas.height/2+45,280,34); }
+    ctx.fill();
+    ctx.fillStyle='#c9a84c'; ctx.font='12px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('🖥️ WASD/Arrows  •  📱 Drag joystick',canvas.width/2,canvas.height/2+66);
+    ctx.restore();
+  }
+
+  ctx.restore(); // end screen shake
+}
+
+function updHUD(){
+  var ha=document.getElementById('hud-age'), hl=document.getElementById('hud-lv'), hs=document.getElementById('hud-sc');
+  var ab=document.getElementById('age-bar'), hb=document.getElementById('hp-bar');
+  var hpLbl=document.getElementById('hp-lbl');
+  if(ha)ha.textContent=Math.floor(G.age);
+  if(hl)hl.textContent=G.lv;
+  if(hs)hs.textContent=G.sc.toLocaleString();
+  if(ab)ab.style.width=((G.maxAge-G.age)/(G.maxAge-25)*100)+'%';
+  if(hb){
+    hb.style.width=(G.hp/G.mhp*100)+'%';
+    var pct=G.hp/G.mhp;
+    hb.style.background=pct>0.6?'linear-gradient(90deg,#27ae60,#4aaa60)':pct>0.3?'linear-gradient(90deg,#e67e22,#f39c12)':'linear-gradient(90deg,#e74c3c,#ff6b6b)';
+  }
+  if(hpLbl)hpLbl.textContent=Math.floor(G.hp);
+  // Boss HP bar
+  var bbWrap=document.getElementById('boss-bar-wrap'), bbBar=document.getElementById('boss-bar'), bbLbl=document.getElementById('boss-lbl');
+  if(G.bossActive&&G.enemies.some(function(e){return e.isBoss;})){
+    var boss=G.enemies.find(function(e){return e.isBoss;});
+    if(boss&&bbWrap&&bbBar){
+      bbWrap.style.display='block';
+      bbBar.style.width=(boss.hp/boss.maxHp*100)+'%';
+      if(bbLbl)bbLbl.textContent='💀 THE REAPER — '+Math.floor(boss.hp)+'/'+boss.maxHp;
+    }
+  } else {
+    if(bbWrap)bbWrap.style.display='none';
+  }
+}
+function updCDs(){
+  ['dash','freeze','shield','nova'].forEach(function(k){
+    var b=document.getElementById('btn-'+k); if(!b)return;
+    var ov=b.querySelector('.cd-ov');
+    if(G.cd[k]>0){
+      b.classList.add('cd');
+      if(!ov){ov=document.createElement('div');ov.className='cd-ov';b.appendChild(ov);}
+      ov.textContent=Math.ceil(G.cd[k]/60)+'s';
+    } else {
+      b.classList.remove('cd'); if(ov)ov.remove();
+    }
+  });
+}
+
+function trigLC(){
+  gPause=true; playSound('lvlUp');
+  var emojis=['⭐','🌟','💫','✨','🏆','👑','🌙','⚡'];
+  document.getElementById('lv-emoji').textContent=emojis[Math.min(G.lv-1,emojis.length-1)];
+  document.getElementById('lv-title').textContent='LEVEL '+G.lv+' COMPLETE!';
+  document.getElementById('lv-stats').textContent='Score: '+G.sc.toLocaleString()+' • Kills: '+G.killCount;
+  document.getElementById('lv-age').textContent='Age: '+Math.floor(G.age)+' years old';
+  document.getElementById('lv-ov').classList.add('show');
+  spConfetti();
+}
+function nextLevel(){
+  G.lv++;
+  if(G.lv>10) { trigVictory(); return; }
+  var d=getDiff();
+  G.lp=0; G.lt=100+G.lv*55;
+  G.ar=d.arBase+G.lv*d.arScale;
+  // Cap aging rate so game remains playable
+  G.ar=Math.min(G.ar,0.022);
+  G.enemies=[]; G.bossActive=false; G.bossHp=0;
+  if(G.lv===10)G.bossSpawned=false;
+  document.getElementById('lv-ov').classList.remove('show');
+  gPause=false;
+  // Restore some health on level up
+  G.hp=Math.min(G.mhp,G.hp+15);
+  showToast('Level '+G.lv+' — '+getDiffLabel(G.lv)+' begins! ⚔️');
+  if(G.lv%3===0){G.mhp+=10;G.hp=G.mhp;showToast('Max HP increased! +10 ❤️');}
+  // ✅ Save checkpoint at start of every new level
+  saveCheckpoint();
+}
+function getDiffLabel(lv){ return lv<=3?'Easy':lv<=6?'Medium':lv<=9?'Hard':'FINAL BOSS'; }
+
+function spConfetti(){
+  var pc=document.getElementById('lv-pc'),px=pc.getContext('2d');
+  var ps=[];
+  var cols=['#c9a84c','#f0d080','#ff6644','#44ddaa','#4488ff'];
+  for(var i=0;i<80;i++){
+    var a=Math.random()*Math.PI*2;
+    ps.push({x:100,y:100,vx:Math.cos(a)*(2+Math.random()*5),vy:Math.sin(a)*(2+Math.random()*5),life:1,dec:.012,r:2+Math.random()*4,col:cols[Math.floor(Math.random()*cols.length)]});
+  }
+  (function ap(){
+    px.clearRect(0,0,200,200);
+    ps.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.life-=p.dec;p.vy+=0.1;
+      px.save();px.globalAlpha=p.life;px.beginPath();px.arc(p.x,p.y,p.r,0,Math.PI*2);px.fillStyle=p.col;px.fill();px.restore();
+    });
+    ps=ps.filter(function(p){return p.life>0;});
+    if(ps.length>0)requestAnimationFrame(ap);
+  })();
+}
+
+function trigVictory(){
+  gRun=false; stopBgMusic(); playSound('victory');
+  stats.gm++; if(G.sc>stats.sc)stats.sc=G.sc; if(G.lv>stats.bestLv)stats.bestLv=G.lv;
+  stats.totalTime=(stats.totalTime||0)+Math.floor(G.sessionTime/60);
+  stats.kills=(stats.kills||0)+G.killCount; saveAll(); addLB();
+  document.getElementById('go-ov').classList.remove('show');
+  var vov=document.getElementById('victory-ov');
+  document.getElementById('victory-score').textContent='Score: '+G.sc.toLocaleString();
+  document.getElementById('victory-stats').textContent='Age: '+Math.floor(G.age)+' • '+G.killCount+' enemies defeated';
+  vov.classList.add('show');
+}
+
+function trigGO(reason){
+  gRun=false; stopBgMusic(); playSound('over');
+  stats.gm++; if(G.sc>stats.sc)stats.sc=G.sc; if(G.lv>stats.bestLv)stats.bestLv=G.lv;
+  stats.ag=Math.max(stats.ag||25,Math.floor(G.age));
+  stats.totalTime=(stats.totalTime||0)+Math.floor(G.sessionTime/60);
+  stats.kills=(stats.kills||0)+G.killCount;
+  saveAll(); addLB();
+  if(isDailyRun){prefs.dailyDone=true;prefs.dailyDate=new Date().toDateString();savePrefs();}
+  var goOv=document.getElementById('go-ov');
+  document.getElementById('final-age').textContent=Math.floor(G.age);
+  document.getElementById('final-sc').textContent='Score: '+G.sc.toLocaleString();
+  document.getElementById('go-rank').textContent=reason==='age'?'Died of old age':'Succumbed to wounds';
+  // Update retry button label
+  var retryBtn=document.getElementById('go-retry-btn');
+  if(retryBtn){
+    if(checkpoint && checkpoint.lv>1){
+      retryBtn.textContent='🔄 Retry Level '+checkpoint.lv;
+      retryBtn.title='Continue from Level '+checkpoint.lv+' with a small age penalty';
+    } else {
+      retryBtn.textContent='🔄 Play Again';
+    }
+  }
+  // New best?
+  var nb=document.getElementById('go-new-best');
+  if(nb){nb.style.display=G.sc>=stats.sc?'block':'none';}
+  goOv.classList.add('show');
+}
+
+// ── CHECKPOINT SYSTEM ──
+var checkpoint = null;
+
+function saveCheckpoint() {
+  checkpoint = {
+    lv: G.lv, sc: G.sc, age: G.age, hp: G.hp, mhp: G.mhp,
+    ar: G.ar, lt: G.lt, lp: G.lp, killCount: G.killCount
+  };
+}
+
+function restartFromCheckpoint() {
+  document.getElementById('go-ov').classList.remove('show');
+  if (checkpoint && checkpoint.lv > 1) {
+    canvas = document.getElementById('gc');
+    ctx = canvas.getContext('2d');
+    var w = Math.min(480, window.innerWidth);
+    canvas.width = w; canvas.height = window.innerHeight;
+    showScreen('game');
+    // Restore to start of that level with small penalty
+    G.age    = Math.min(checkpoint.age + 3, G.maxAge - 10);
+    G.hp     = Math.max(40, Math.floor(checkpoint.mhp * 0.6));
+    G.mhp    = checkpoint.mhp;
+    G.sc     = checkpoint.sc;
+    G.lv     = checkpoint.lv;
+    G.ar     = checkpoint.ar;
+    G.lt     = checkpoint.lt;
+    G.lp     = 0;
+    G.killCount = checkpoint.killCount;
+    G.mult=1; G.multTimer=0;
+    G.enemies=[]; G.parts=[]; G.colls=[]; G.projectiles=[];
+    G.st=0; G.ct=0; G.frozen=false; G.ft=0;
+    G.cd={dash:0,freeze:0,shield:0,nova:0};
+    G.shield=false; G.shieldTimer=0;
+    G.bossActive=false; G.bossHp=0; G.bossMaxHp=0; G.bossSpawned=false;
+    G.speedBoost=false; G.speedTimer=0; G.rewindCharge=0;
+    G.combo=0; G.comboTimer=0; G.wp=false; G.screenShake=0;
+    G.px=canvas.width/2; G.py=canvas.height/2;
+    gRun=true; gPause=false;
+    cancelAnimationFrame(raf);
+    canvas.setAttribute('tabindex','0'); canvas.style.outline='none';
+    setTimeout(function(){ canvas.focus(); }, 80);
+    gameLoop();
+    if (prefs.music !== false) setTimeout(startBgMusic, 500);
+    showToast('Retry Level '+G.lv+' — +3 age penalty ⏳');
+    updHUD();
+  } else {
+    startGame(isDailyRun);
+  }
+}
+
+function restartFresh() {
+  checkpoint = null;
+  document.getElementById('go-ov').classList.remove('show');
+  startGame(isDailyRun);
+}
+
+function restartGame() {
+  document.getElementById('go-ov').classList.remove('show');
+  document.getElementById('victory-ov').classList.remove('show');
+  startGame(isDailyRun);
+}
+function pauseGame(){ gPause=true; document.getElementById('pause-ov').classList.add('show'); }
+function resumeGame(){ gPause=false; document.getElementById('pause-ov').classList.remove('show'); }
+function quitMenu(){
+  gRun=false; gPause=false; stopBgMusic();
+  document.getElementById('pause-ov').classList.remove('show');
+  document.getElementById('go-ov').classList.remove('show');
+  document.getElementById('lv-ov').classList.remove('show');
+  document.getElementById('victory-ov').classList.remove('show');
+  showScreen('menu');
+}
+
+// ── LEADERBOARD ──
+function addLB(){
+  if(!user||G.sc<50)return;
+  lb.push({nm:user.name,sc:G.sc,ag:Math.floor(G.age),lv:G.lv,av:user.avatar||'⚔️',diff:prefs.diff||'normal'});
+  lb.sort(function(a,b){return b.sc-a.sc;});
+  lb=lb.slice(0,15); saveAll();
+}
+var lbTab='score';
+function setLBTab(t){lbTab=t;document.querySelectorAll('.lb-tab').forEach(function(b){b.classList.toggle('active',b.dataset.tab===t)});renderLB();}
+function renderLB(){
+  var medals=['🥇','🥈','🥉'];
+  var sorted=lb.slice();
+  if(lbTab==='age')sorted.sort(function(a,b){return b.ag-a.ag;});
+  else if(lbTab==='level')sorted.sort(function(a,b){return b.lv-a.lv;});
+  var html=sorted.map(function(e,i){
+    var isMe=user&&e.nm===user.name;
+    return '<div class="lb-row'+(isMe?' me':'')+'">'+
+      '<div class="lb-rk '+(i<3?'top':'')+'">'+( medals[i]||(i+1))+'</div>'+
+      '<div class="lb-av">'+(e.av||'⚔️')+'</div>'+
+      '<div class="lb-nm">'+e.nm+'<span>Age '+e.ag+' • Lv.'+e.lv+' • '+( DIFF[e.diff]?DIFF[e.diff].label:'Seeker')+'</span></div>'+
+      '<div class="lb-sc">'+e.sc.toLocaleString()+'</div>'+
+      '</div>';
+  }).join('');
+  var el=document.getElementById('lb-list');
+  if(el)el.innerHTML=html||'<div class="lb-empty">No records yet. Be the first legend!</div>';
+}
+
+// ── PROFILE ──
+var BADGES=[
+  {id:'first',label:'First Death',icon:'💀',desc:'Play your first game'},
+  {id:'ten',label:'Survivor',icon:'🛡️',desc:'Play 10 games'},
+  {id:'lv5',label:'Time Bender',icon:'⌛',desc:'Reach level 5'},
+  {id:'lv10',label:'Void Master',icon:'👑',desc:'Reach level 10'},
+  {id:'sc5000',label:'Score Chaser',icon:'⭐',desc:'Score 5000 points'},
+  {id:'age70',label:'Elder',icon:'👴',desc:'Reach age 70'},
+  {id:'kills100',label:'Slayer',icon:'⚔️',desc:'Defeat 100 enemies'},
+  {id:'daily7',label:'Daily Devotee',icon:'🔥',desc:'7-day streak'}
+];
+function getBadges(){
+  var earned=[];
+  if(stats.gm>=1)earned.push('first');
+  if(stats.gm>=10)earned.push('ten');
+  if((stats.bestLv||1)>=5)earned.push('lv5');
+  if((stats.bestLv||1)>=10)earned.push('lv10');
+  if(stats.sc>=5000)earned.push('sc5000');
+  if((stats.ag||25)>=70)earned.push('age70');
+  if((stats.kills||0)>=100)earned.push('kills100');
+  if((prefs.streak||0)>=7)earned.push('daily7');
+  return earned;
+}
+function renderPR(){
+  if(!user)return;
+  document.getElementById('pr-av').textContent=user.avatar||'📱';
+  document.getElementById('pr-nm').textContent=user.name;
+  document.getElementById('pr-ph').textContent=user.phone||'';
+  document.getElementById('st-lv').textContent=stats.bestLv||1;
+  document.getElementById('st-sc').textContent=stats.sc.toLocaleString();
+  document.getElementById('st-gm').textContent=stats.gm;
+  document.getElementById('st-ag').textContent=stats.ag||25;
+  document.getElementById('st-kills').textContent=stats.kills||0;
+  document.getElementById('st-time').textContent=Math.floor((stats.totalTime||0)/60)+'h '+(( stats.totalTime||0)%60)+'m';
+  document.getElementById('pr-streak-num').textContent=prefs.streak||0;
+  // Badges
+  var earned=getBadges();
+  var bHtml=BADGES.map(function(b){
+    var isEarned=earned.indexOf(b.id)>-1;
+    return '<div class="pr-badge'+(isEarned?' earned':'')+'" title="'+b.desc+'">'+(isEarned?b.icon:'🔒')+' '+b.label+'</div>';
+  }).join('');
+  document.getElementById('pr-badges').innerHTML=bHtml;
+}
+
+// ── SETTINGS ──
+function loadSettings(){
+  var si=document.getElementById('set-sound');var vi=document.getElementById('set-vol');
+  var vv=document.getElementById('vol-val');var di=document.querySelectorAll('.diff-btn');
+  var mi=document.getElementById('set-music');
+  if(si)si.checked=sndOn!==false;
+  if(mi)mi.checked=bgMusic.enabled!==false;
+  if(vi){vi.value=Math.round((prefs.vol||0.8)*100);if(vv)vv.textContent=vi.value+'%';}
+  di.forEach(function(b){b.classList.toggle('active',b.dataset.diff===(prefs.diff||'normal'));});
+  buildSkinGrid();
+}
+function onSoundToggle(v){sndOn=v;prefs.sound=v;savePrefs();var b=document.getElementById('snd-tog');if(b)b.textContent=v?'🔊':'🔇';}
+function onVolChange(v){masterVol=v/100;prefs.vol=masterVol;var vv=document.getElementById('vol-val');if(vv)vv.textContent=v+'%';savePrefs();}
+function setDiff(d){prefs.diff=d;document.querySelectorAll('.diff-btn').forEach(function(b){b.classList.toggle('active',b.dataset.diff===d);});savePrefs();showToast('Difficulty: '+(DIFF[d]?DIFF[d].label:d));}
+
+// ── SHARE ──
+function shareScore(){
+  var txt='🎮 TIME DEBT — I scored '+stats.sc.toLocaleString()+' points, survived to age '+( stats.ag)+' and reached Level '+(stats.bestLv||1)+'!\n\nCan you beat me? Play TIME DEBT! ⏳\n\n#TimeDEBT #SurvivalGame';
+  if(navigator.share){navigator.share({title:'TIME DEBT Score',text:txt}).catch(function(){});}
+  else if(navigator.clipboard){navigator.clipboard.writeText(txt).then(function(){showToast('Score copied to clipboard! 📋');});}
+  else{showToast('Share: '+txt.slice(0,50)+'…');}
+}
+function shareWhatsApp(){
+  var txt=encodeURIComponent('🎮 TIME DEBT — I scored '+stats.sc.toLocaleString()+' points! Survived to age '+(stats.ag)+', Level '+(stats.bestLv||1)+'. Can you beat me? Play TIME DEBT! ⏳ #TimeDEBT');
+  window.open('https://wa.me/?text='+txt,'_blank');
+}
+function shareTwitter(){
+  var txt=encodeURIComponent('🎮 TIME DEBT — I scored '+stats.sc.toLocaleString()+' points! Survived to age '+(stats.ag)+', Level '+(stats.bestLv||1)+'. Every action has a price. ⏳ #TimeDEBT #Gaming');
+  window.open('https://twitter.com/intent/tweet?text='+txt,'_blank');
+}
+
+// ── CHAT ──
+var chatOn=false,chatH=[],chatI=false;
+var OCTX='You are "The Oracle" — mystical AI guide inside TIME DEBT. Game: survive from age 25 to 80, avoid emoji enemies (💀🕷️👻🦂🐍🦇🧟💣), collect ⭐(score+combo) 💊(+25HP) ⌛(-4yrs) 💰(2×score) ✨(full restore). 4 abilities cost life years: Dash(-2yr,cd100f) Freeze(-5yr,cd280f,stops enemies200f) Shield(-3yr,cd220f,4s invincible) Nova(-8yr,cd550f,destroys all). Level 10 has a boss (The Reaper, 2 phases). Levels 1-10, victory at level 10. Aging CAPPED at 0.022/frame (was 0.008+scale). New: combo system,2× multiplier coin,text particles,screen shake,projectile enemies,boss phases,daily challenge,leaderboard with tabs,badges,settings,share buttons. Login via demo OTP 123456. Be mystical and concise, 2-4 sentences.';
+function toggleChat(){chatOn=!chatOn;document.getElementById('chat-win').classList.toggle('open',chatOn);if(chatOn&&!chatI){chatI=true;addBot('Greetings, mortal. I am the Oracle — witness to every life spent and every second wasted. Ask your questions wisely. ⏳');}}
+function sendChat(){var el=document.getElementById('ch-inp'),m=el.value.trim();if(!m)return;el.value='';addUsr(m);botResp(m);}
+function qReply(m){addUsr(m);botResp(m);}
+function addUsr(t){var el=document.getElementById('ch-msgs'),d=document.createElement('div');d.className='ch-msg usr';d.textContent=t;el.appendChild(d);chatH.push({role:'user',content:t});el.scrollTop=el.scrollHeight;}
+function addBot(t){var el=document.getElementById('ch-msgs'),d=document.createElement('div');d.className='ch-msg bot';d.textContent=t;el.appendChild(d);chatH.push({role:'assistant',content:t});el.scrollTop=el.scrollHeight;}
+function showTyp(){var el=document.getElementById('ch-msgs'),d=document.createElement('div');d.className='ch-msg bot';d.id='typ-ind';d.innerHTML='<div class="tdots"><span></span><span></span><span></span></div>';el.appendChild(d);el.scrollTop=el.scrollHeight;}
+function hideTyp(){var t=document.getElementById('typ-ind');if(t)t.remove();}
+function botResp(msg){
+  showTyp();
+  var msgs=[{role:'user',content:OCTX+'\n\n'+chatH.slice(-8).map(function(m){return m.role+': '+m.content;}).join('\n')+'\n\nAnswer: '+msg}];
+  fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:msgs})})
+  .then(function(r){return r.json();})
+  .then(function(d){hideTyp();addBot(d.content&&d.content.map(function(c){return c.text||'';}).join('')||'The void speaks in silence…');})
+  .catch(function(){
+    hideTyp();
+    var fb={'how':'Move with WASD/arrow keys or drag the bottom-left joystick. Avoid all emoji enemies and collect the power-ups. Your age increases constantly — reach 80 and your time is up!','abilit':'Dash (key 1, -2yr), Freeze (key 2, -5yr), Shield (key 3, -3yr), Nova (key 4, -8yr). Each ability costs precious years of your life!','age':'You age automatically each frame. Enemies add years on contact. Collect ⌛ hourglasses to recover 4 years. The 2× coin doubles all points for 5 seconds!','boss':'The Reaper appears at Level 10 with two phases. In phase 2 it speeds up. Use Nova and Shield wisely for the final battle!','tip':'Prioritise ⌛ hourglasses. Grab the 💰 coin before collecting stars for maximum score. Save Nova for emergencies. Shield before entering crowds.'};
+    var resp='The cosmic threads are tangled… but your path remains. Persevere, mortal.';
+    for(var k in fb){if(msg.toLowerCase().indexOf(k)>-1){resp=fb[k];break;}}
+    addBot(resp);
+  });
+}
+
+// ── DAILY CHALLENGE TIMER ──
+setInterval(function(){
+  var dt=document.getElementById('daily-timer');
+  if(dt&&document.getElementById('menu').classList.contains('active'))dt.textContent=getDailyTimer();
+},1000);
+</script>
+
+<!-- ══════════════════════════════════════ HTML ══════════════════════════════════════ -->
+
+<button class="snd-tog" id="snd-tog" onclick="toggleSound()">🔊</button>
+<canvas id="bg-canvas"></canvas>
+
+<!-- ══ SPLASH ══ -->
+<div id="splash" class="screen active">
+  <div class="splash-eyebrow">A Survival Experience</div>
+  <div class="splash-hourglass">⏳</div>
+  <h1 class="splash-title">TIME DEBT</h1>
+  <p class="splash-tagline">Every Action Has a Price</p>
+  <button class="splash-btn" onclick="showScreen('login');playSound('click')">ENTER THE VOID</button>
+  <p class="splash-credits">Survive · Level Up · Defeat the Reaper</p>
+  <p class="splash-version">v2.0 — World Edition</p>
+</div>
+
+<!-- ══ LOGIN ══ -->
+<div id="login" class="screen">
+  <div class="login-card">
+    <div class="login-logo">⏳</div>
+    <div class="login-title">Begin Your Journey</div>
+    <p class="login-sub">Enter your phone to receive your OTP</p>
+    <!-- Step 1 -->
+    <div id="step1">
+      <div class="ph-row">
+        <div class="flag-btn" id="flag-btn" onclick="toggleDrop()">
+          <span class="fb-flag" id="sel-flag">🇮🇳</span>
+          <span class="fb-code" id="sel-code">+91</span>
+          <span class="fb-arr">▼</span>
+          <div class="c-drop" id="c-drop" onclick="event.stopPropagation()">
+            <input class="c-srch" id="c-srch" placeholder="Search country…" oninput="filterC(this.value)" onclick="event.stopPropagation()">
+            <div id="c-list"></div>
+          </div>
+        </div>
+        <input class="ph-inp" id="ph-inp" type="tel" inputmode="numeric" placeholder="98765 43210" oninput="this.value=this.value.replace(/\D/g,'')">
+      </div>
+      <div class="demo-hint">🧪 <b>Demo Mode:</b> Any number works · OTP is <b>1 2 3 4 5 6</b></div>
+      <div class="smsg" id="s1msg"></div>
+      <button class="lbtn" id="send-btn" onclick="doSend()">📱 SEND OTP</button>
+    </div>
+    <!-- Step 2 -->
+    <div id="step2" style="display:none">
+      <div class="otp-lbl">OTP sent to <b id="otp-to"></b></div>
+      <div class="otp-row">
+        <input class="otp-d" id="d0" type="text" inputmode="numeric" maxlength="1" oninput="di(0)" onkeydown="dk(event,0)">
+        <input class="otp-d" id="d1" type="text" inputmode="numeric" maxlength="1" oninput="di(1)" onkeydown="dk(event,1)">
+        <input class="otp-d" id="d2" type="text" inputmode="numeric" maxlength="1" oninput="di(2)" onkeydown="dk(event,2)">
+        <input class="otp-d" id="d3" type="text" inputmode="numeric" maxlength="1" oninput="di(3)" onkeydown="dk(event,3)">
+        <input class="otp-d" id="d4" type="text" inputmode="numeric" maxlength="1" oninput="di(4)" onkeydown="dk(event,4)">
+        <input class="otp-d" id="d5" type="text" inputmode="numeric" maxlength="1" oninput="di(5)" onkeydown="dk(event,5)">
+      </div>
+      <div class="smsg" id="s2msg"></div>
+      <button class="lbtn" id="verify-btn" onclick="doVerify()">✅ VERIFY & ENTER</button>
+      <div class="resend-row">Didn't receive? <button class="rbtn" id="rbtn" onclick="doResend()" disabled>Resend OTP <span id="rtimer">(30s)</span></button></div>
+      <button class="lbtn sec" style="margin-top:0.5rem" onclick="goBack()">← Change Number</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MENU ══ -->
+<div id="menu" class="screen">
+  <div class="menu-welcome">Welcome back,</div>
+  <div class="menu-name" id="menu-uname">Traveler</div>
+  <h2 class="menu-title">TIME DEBT</h2>
+  <p class="menu-sub">Every second spent is a second lost forever</p>
+  <div class="menu-stats-row">
+    <div class="mstat-box"><div class="mstat-lbl">Best Score</div><div class="mstat-val" id="menu-sc">0</div></div>
+    <div class="mstat-box"><div class="mstat-lbl">Max Level</div><div class="mstat-val" id="menu-lv">1</div></div>
+    <div class="mstat-box"><div class="mstat-lbl">Games</div><div class="mstat-val" id="menu-gm">0</div></div>
+  </div>
+  <!-- Daily challenge banner -->
+  <div class="daily-banner" id="daily-banner" onclick="startGame(true);playSound('click')">
+    <div class="daily-icon">⚡</div>
+    <div class="daily-text">
+      <div class="daily-title-text">Daily Challenge</div>
+      <div class="daily-sub-text">Special run — bonus score multiplier!</div>
+    </div>
+    <div class="daily-timer" id="daily-timer">24:00:00</div>
+  </div>
+  <div class="menu-btns">
+    <button class="mbtn pri" onclick="startGame(false)">⚔️ PLAY NOW</button>
+    <button class="mbtn" onclick="showScreen('howtoplay');playSound('click')">📖 HOW TO PLAY</button>
+    <button class="mbtn" onclick="showTutorial();playSound('click')">🎮 INTERACTIVE TUTORIAL</button>
+    <button class="mbtn" onclick="showScreen('leaderboard');playSound('click')">🏆 LEADERBOARD</button>
+    <button class="mbtn" onclick="showScreen('profile');playSound('click')">👤 PROFILE</button>
+    <button class="mbtn" onclick="showScreen('settings');loadSettings();playSound('click')">⚙️ SETTINGS</button>
+    <button class="mbtn" onclick="toggleChat();playSound('click')">🔮 ASK THE ORACLE</button>
+    <button class="mbtn danger" onclick="logout()">🚪 LOGOUT</button>
+  </div>
+</div>
+
+<!-- ══ HOW TO PLAY ══ -->
+<div id="howtoplay" class="screen">
+  <button class="back-btn" onclick="showScreen('menu');playSound('click')">← Back</button>
+  <div class="htp-card">
+    <div class="htp-title">📖 How to Play</div>
+    <div class="htp-section">
+      <div class="htp-section-title">⚔️ OBJECTIVE</div>
+      <div class="htp-row"><div class="htp-icon">🎯</div><div class="htp-text">Survive from <b>age 25 to 80</b>. Avoid enemies, collect power-ups, and complete <b>10 levels</b> to face the final boss — The Reaper.</div></div>
+    </div>
+    <div class="htp-section">
+      <div class="htp-section-title">🕹️ CONTROLS</div>
+      <div class="htp-row"><div class="htp-icon">🖥️</div><div class="htp-text"><b>WASD or Arrow Keys</b> to move. Press <b>1/2/3/4</b> to use abilities. <b>ESC</b> to pause.</div></div>
+      <div class="htp-row"><div class="htp-icon">📱</div><div class="htp-text">Drag the <b>bottom-left joystick</b> to move. Tap <b>ability buttons</b> on the right side.</div></div>
+    </div>
+    <div class="htp-section">
+      <div class="htp-section-title">✨ POWER-UPS</div>
+      <div class="htp-row"><div class="htp-icon">⭐</div><div class="htp-text"><b>Star</b> — +25 score (more with combos!)</div></div>
+      <div class="htp-row"><div class="htp-icon">💊</div><div class="htp-text"><b>Health Pack</b> — Restores +25 HP</div></div>
+      <div class="htp-row"><div class="htp-icon">⌛</div><div class="htp-text"><b>Hourglass</b> — Removes 4 years from your age</div></div>
+      <div class="htp-row"><div class="htp-icon">💰</div><div class="htp-text"><b>Gold Coin</b> — 2× score multiplier for 5 seconds!</div></div>
+      <div class="htp-row"><div class="htp-icon">⚡</div><div class="htp-text"><b>Speed Boost</b> — Move 65% faster for 5 seconds!</div></div>
+      <div class="htp-row"><div class="htp-icon">⏪</div><div class="htp-text"><b>Time Rewind</b> — Rewinds up to 8 years AND restores 15 HP!</div></div>
+      <div class="htp-row"><div class="htp-icon">✨</div><div class="htp-text"><b>Celestial Blessing</b> — Full HP restore + -6 years (rare!)</div></div>
+    </div>
+    <div class="htp-section">
+      <div class="htp-section-title">💥 ABILITIES (cost years)</div>
+      <div class="ability-grid">
+        <div class="ab-card"><div class="ab-card-top"><div class="ab-card-icon">💨</div><div class="ab-card-name">DASH</div><div class="ab-card-cost">-2yr</div></div><div class="ab-card-desc">Teleport in movement direction. Short cooldown.</div></div>
+        <div class="ab-card"><div class="ab-card-top"><div class="ab-card-icon">❄️</div><div class="ab-card-name">FREEZE</div><div class="ab-card-cost">-5yr</div></div><div class="ab-card-desc">Freeze all enemies for ~3 seconds.</div></div>
+        <div class="ab-card"><div class="ab-card-top"><div class="ab-card-icon">🛡️</div><div class="ab-card-name">SHIELD</div><div class="ab-card-cost">-3yr</div></div><div class="ab-card-desc">4-second invincibility. Deflects projectiles too.</div></div>
+        <div class="ab-card"><div class="ab-card-top"><div class="ab-card-icon">💥</div><div class="ab-card-name">NOVA</div><div class="ab-card-cost">-8yr</div></div><div class="ab-card-desc">Destroy ALL enemies on screen. Use wisely!</div></div>
+      </div>
+    </div>
+    <div class="htp-section">
+      <div class="htp-section-title">👑 THE REAPER (Level 10 Boss)</div>
+      <div class="htp-row"><div class="htp-icon">💀</div><div class="htp-text">The Reaper appears at Level 10. It has <b>two phases</b> — when below 40% HP it enters ENRAGED mode, moving faster and shooting 3-way projectiles. Use Shield and Nova!</div></div>
+    </div>
+    <div class="tip-box"><b>💡 Pro Tips:</b> Grab 💰 coins before collecting ⭐ stars. Build combos for bonus points. Save Nova for when enemies surround you. Shield before entering the Reaper's attack range. ⌛ hourglasses are worth more than points at high age!</div>
+    <button class="mbtn pri" style="width:100%;margin-top:1.2rem" onclick="showScreen('menu');playSound('click')">← Back to Menu</button>
+  </div>
+</div>
+
+<!-- ══ GAME ══ -->
+<div id="game" class="screen">
+  <!-- Age siren -->
+  <div class="age-siren" id="age-siren">⚠️ WARNING — YOUR TIME GROWS SHORT ⚠️</div>
+  <!-- Powerup announce -->
+  <div class="powerup-announce" id="powerup-announce"></div>
+  <!-- Music bar -->
+  <div class="music-bar" id="music-bar">
+    <button class="music-btn" onclick="toggleBgMusic()" id="music-toggle-btn">⏸</button>
+    <span class="music-track" id="music-track-name">Void Ambient</span>
+    <button class="music-btn" onclick="nextTrack()" title="Next track">⏭</button>
+  </div>
+  <div class="hud">
+    <div class="hud-row">
+      <div><div class="hud-lbl">AGE</div><div class="hud-big" id="hud-age">25</div></div>
+      <div style="text-align:center"><div class="hud-lbl">LEVEL</div><div class="hud-lv" id="hud-lv">1</div></div>
+      <div style="text-align:right"><div class="hud-lbl">SCORE</div><div class="hud-sc" id="hud-sc">0</div></div>
+    </div>
+    <div class="bar-wrap"><div class="bar-lbl-row"><span>LIFE REMAINING</span><span id="hp-lbl">100</span></div><div class="bar"><div class="bar-f bar-age" id="age-bar" style="width:100%"></div></div></div>
+    <div class="bar-wrap"><div class="bar-lbl-row"><span>HEALTH</span></div><div class="bar"><div class="bar-f bar-hp" id="hp-bar" style="width:100%"></div></div></div>
+    <!-- Boss HP bar (hidden by default) -->
+    <div id="boss-bar-wrap" style="display:none;margin-top:6px">
+      <div class="bar-lbl-row"><span id="boss-lbl" style="color:#e74c3c;font-family:'Share Tech Mono',monospace;font-size:0.62rem">💀 THE REAPER</span></div>
+      <div class="bar" style="height:7px;border:1px solid rgba(231,76,60,0.3)"><div class="bar-f" id="boss-bar" style="width:100%;background:linear-gradient(90deg,#c0392b,#e74c3c)"></div></div>
+    </div>
+  </div>
+  <canvas id="gc"></canvas>
+  <!-- Pause button -->
+  <button class="pause-fab" onclick="pauseGame()">⏸</button>
+  <!-- Ability panel -->
+  <div class="ability-panel">
+    <button class="ab-btn" onclick="useAbil('dash')" id="btn-dash">💨<div class="ab-cost">-2yr</div></button>
+    <button class="ab-btn" onclick="useAbil('freeze')" id="btn-freeze">❄️<div class="ab-cost">-5yr</div></button>
+    <button class="ab-btn" onclick="useAbil('shield')" id="btn-shield">🛡️<div class="ab-cost">-3yr</div></button>
+    <button class="ab-btn" onclick="useAbil('nova')" id="btn-nova">💥<div class="ab-cost">-8yr</div></button>
+  </div>
+  <!-- Joystick -->
+  <div id="joy-wrap" ontouchstart="joyStart(event)" ontouchmove="joyMove(event)" ontouchend="joyEnd(event)" ontouchcancel="joyEnd(event)">
+    <div id="joy-stick"></div>
+  </div>
+  <!-- Boss warning overlay -->
+  <div class="boss-warning" id="boss-warning"><div class="bw-text">💀 THE REAPER AWAKENS 💀</div></div>
+</div>
+
+<!-- ══ LEADERBOARD ══ -->
+<div id="leaderboard" class="screen">
+  <button class="back-btn" onclick="showScreen('menu');playSound('click')">← Back</button>
+  <div class="lb-card">
+    <div class="lb-title">🏆 Hall of Ages</div>
+    <div class="lb-tabs">
+      <button class="lb-tab active" data-tab="score" onclick="setLBTab('score')">By Score</button>
+      <button class="lb-tab" data-tab="level" onclick="setLBTab('level')">By Level</button>
+      <button class="lb-tab" data-tab="age" onclick="setLBTab('age')">By Age</button>
+    </div>
+    <div id="lb-list"></div>
+    <div class="share-row" style="margin-top:1rem">
+      <button class="share-btn" onclick="shareScore()">📤 Share Score</button>
+      <button class="share-btn" onclick="shareWhatsApp()">💬 WhatsApp</button>
+      <button class="share-btn" onclick="shareTwitter()">🐦 Twitter/X</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PROFILE ══ -->
+<div id="profile" class="screen">
+  <button class="back-btn" onclick="showScreen('menu');playSound('click')">← Back</button>
+  <div class="pr-card">
+    <div class="pr-header">
+      <div class="pr-av" id="pr-av">📱</div>
+      <div class="pr-nm" id="pr-nm">Traveler</div>
+      <div class="pr-ph" id="pr-ph"></div>
+    </div>
+    <div class="pr-badge-row" id="pr-badges"></div>
+    <div class="pr-stats">
+      <div class="st-box"><div class="st-val" id="st-lv">1</div><div class="st-lbl">Max Level</div></div>
+      <div class="st-box"><div class="st-val" id="st-sc">0</div><div class="st-lbl">High Score</div></div>
+      <div class="st-box"><div class="st-val" id="st-gm">0</div><div class="st-lbl">Games Played</div></div>
+      <div class="st-box"><div class="st-val" id="st-ag">25</div><div class="st-lbl">Oldest Age</div></div>
+      <div class="st-box"><div class="st-val" id="st-kills">0</div><div class="st-lbl">Enemies Killed</div></div>
+      <div class="st-box"><div class="st-val" id="st-time">0h 0m</div><div class="st-lbl">Time Played</div></div>
+    </div>
+    <div class="pr-daily">
+      <div class="pr-daily-title">🔥 Daily Streak</div>
+      <div class="pr-streak">
+        <div class="pr-streak-num" id="pr-streak-num">0</div>
+        <div class="pr-streak-lbl">consecutive days played<br><small style="color:var(--gold-dark)">Play daily to earn the Daily Devotee badge!</small></div>
+      </div>
+    </div>
+    <div class="share-row" style="margin-top:1.2rem">
+      <button class="share-btn" onclick="shareScore()">📤 Share</button>
+      <button class="share-btn" onclick="shareWhatsApp()">💬 WhatsApp</button>
+      <button class="share-btn" onclick="shareTwitter()">🐦 Twitter/X</button>
+    </div>
+    <button class="mbtn" style="width:100%;margin-top:1rem" onclick="showScreen('menu');playSound('click')">← Back to Menu</button>
+  </div>
+</div>
+
+<!-- ══ SETTINGS ══ -->
+<div id="settings" class="screen">
+  <button class="back-btn" onclick="showScreen('menu');playSound('click')">← Back</button>
+  <div class="settings-card">
+    <div class="settings-title">⚙️ Settings</div>
+    <div class="setting-row">
+      <div class="setting-lbl">Background Music<small>Ambient soundtrack while playing</small></div>
+      <label class="toggle-wrap">
+        <input type="checkbox" id="set-music" checked onchange="bgMusic.enabled=this.checked;prefs.music=this.checked;savePrefs();if(this.checked&&gRun)startBgMusic();else stopBgMusic();">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="setting-row">
+      <div class="setting-lbl">Sound Effects<small>All game audio</small></div>
+      <label class="toggle-wrap">
+        <input type="checkbox" id="set-sound" checked onchange="onSoundToggle(this.checked)">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="setting-row">
+      <div class="setting-lbl">Volume<small>Master volume level</small></div>
+      <div class="vol-wrap">
+        <input type="range" class="vol-slider" id="set-vol" min="0" max="100" value="80" oninput="onVolChange(this.value)">
+        <span class="vol-val" id="vol-val">80%</span>
+      </div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-lbl">Difficulty<small>Affects aging speed & damage</small></div>
+      <div class="diff-btns">
+        <button class="diff-btn" data-diff="easy" onclick="setDiff('easy')">Easy</button>
+        <button class="diff-btn active" data-diff="normal" onclick="setDiff('normal')">Normal</button>
+        <button class="diff-btn" data-diff="hard" onclick="setDiff('hard')">Hard</button>
+      </div>
+    </div>
+    <div class="setting-row" style="border-bottom:none;flex-direction:column;align-items:flex-start;gap:0.6rem">
+      <div class="setting-lbl">Character Skin<small>Choose your appearance</small></div>
+      <div class="skin-grid" id="skin-grid"></div>
+    </div>
+    <div class="setting-row" style="border-bottom:none">
+      <div class="setting-lbl">Reset All Data<small>Clear scores and settings</small></div>
+      <button class="diff-btn" onclick="if(confirm('Reset ALL game data?')){localStorage.clear();location.reload();}" style="color:#e74c3c;border-color:#e74c3c">Reset</button>
+    </div>
+    <button class="mbtn pri" style="width:100%;margin-top:1.5rem" onclick="showScreen('menu');playSound('click')">Save & Back</button>
+  </div>
+</div>
+
+<!-- ══ OVERLAYS ══ -->
+
+<!-- Pause -->
+<div class="ov" id="pause-ov">
+  <div class="ov-card">
+    <div class="ov-title">⏸ TIME PAUSED</div>
+    <p style="color:var(--parchment-dark);margin-bottom:2rem;font-style:italic;font-size:0.9rem">The sands of time wait for no mortal…</p>
+    <div style="display:flex;flex-direction:column;gap:0.75rem">
+      <button class="mbtn pri" onclick="resumeGame()">▶ RESUME</button>
+      <button class="mbtn" onclick="toggleChat();resumeGame()">🔮 Ask Oracle</button>
+      <button class="mbtn danger" onclick="quitMenu()">🏠 Quit to Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Level Complete -->
+<div class="lv-ov" id="lv-ov">
+  <div class="lv-wrap">
+    <div class="lv-ring" id="lv-emoji">⭐</div>
+    <canvas class="lv-pc" id="lv-pc" width="190" height="190"></canvas>
+  </div>
+  <div class="lv-title" id="lv-title">LEVEL COMPLETE!</div>
+  <div class="lv-subtitle">The void bows before you…</div>
+  <div class="lv-stats" id="lv-stats">Score: 0</div>
+  <div class="lv-age" id="lv-age">Age: 25 years</div>
+  <button class="mbtn pri" style="margin-top:0.5rem;padding:1rem 3rem" onclick="nextLevel()">NEXT LEVEL →</button>
+</div>
+
+<!-- Game Over -->
+<div class="go-ov" id="go-ov">
+  <div class="go-char">👴</div>
+  <div class="go-title">TIME'S UP</div>
+  <div class="go-age">You aged to <span id="final-age">80</span> and passed into legend</div>
+  <div class="go-rank" id="go-rank">Died of old age</div>
+  <div class="go-score" id="final-sc">Score: 0</div>
+  <div class="go-new-best" id="go-new-best">🏆 NEW PERSONAL BEST!</div>
+  <div class="share-row">
+    <button class="share-btn" onclick="shareScore()">📤 Share</button>
+    <button class="share-btn" onclick="shareWhatsApp()">💬 WhatsApp</button>
+    <button class="share-btn" onclick="shareTwitter()">🐦 Twitter/X</button>
+  </div>
+  <div class="go-btns">
+    <button class="mbtn pri" style="padding:0.9rem 2rem" id="go-retry-btn" onclick="restartFromCheckpoint()">🔄 Retry Level</button>
+    <button class="mbtn" style="padding:0.9rem 2rem" onclick="restartFresh()">🆕 Start Fresh</button>
+    <button class="mbtn" style="padding:0.9rem 2rem" onclick="quitMenu()">🏠 Menu</button>
+  </div>
+</div>
+
+<!-- Victory -->
+<div class="victory-ov" id="victory-ov">
+  <div class="victory-icon">👑</div>
+  <div class="victory-title">VOID CONQUERED!</div>
+  <div class="victory-sub">You defeated The Reaper and transcended mortality</div>
+  <div class="victory-score" id="victory-score">Score: 0</div>
+  <div class="victory-stats" id="victory-stats">A legend forged in time</div>
+  <div class="share-row" style="margin-bottom:1rem">
+    <button class="share-btn" onclick="shareScore()">📤 Share Victory</button>
+    <button class="share-btn" onclick="shareWhatsApp()">💬 WhatsApp</button>
+  </div>
+  <div style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:center">
+    <button class="mbtn pri" style="padding:0.9rem 2rem" onclick="quitMenu()">🏠 Menu</button>
+    <button class="mbtn" style="padding:0.9rem 2rem" onclick="restartGame()">🔄 Play Again</button>
+  </div>
+</div>
+
+<!-- ══ ORACLE CHAT ══ -->
+<button class="chat-fab" onclick="toggleChat()">🔮</button>
+<div class="chat-win" id="chat-win">
+  <div class="ch-hdr">
+    <div class="ch-av">🔮</div>
+    <div><div class="ch-nm">The Oracle</div><div class="ch-st">● Always watching</div></div>
+    <button class="ch-cl" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="ch-msgs" id="ch-msgs"></div>
+  <div class="qrs">
+    <button class="qr" onclick="qReply('How do I play?')">How to play?</button>
+    <button class="qr" onclick="qReply('Tell me about abilities')">Abilities?</button>
+    <button class="qr" onclick="qReply('Tips to get high score')">Tips?</button>
+    <button class="qr" onclick="qReply('How to beat the boss?')">Beat boss?</button>
+    <button class="qr" onclick="qReply('What are the power-ups?')">Power-ups?</button>
+  </div>
+  <div class="ch-inp-row">
+    <input class="ch-inp" id="ch-inp" placeholder="Ask the Oracle…" onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="ch-snd" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<!-- ══ INTERACTIVE TUTORIAL ══ -->
+<div class="tutorial-ov" id="tutorial-ov">
+  <!-- Step dots -->
+  <div class="tut-dots">
+    <div class="tut-dot active"></div>
+    <div class="tut-dot"></div>
+    <div class="tut-dot"></div>
+    <div class="tut-dot"></div>
+    <div class="tut-dot"></div>
+    <div class="tut-dot"></div>
+  </div>
+  <!-- Steps generated from JS -->
+  <div class="tut-step active" data-step="0">
+    <div class="tut-icon">⏳</div>
+    <div class="tut-title">Welcome to TIME DEBT</div>
+    <div class="tut-desc">You start at <b>age 25</b>. Every second you age automatically. Reach <b>age 80</b> and your time is up!</div>
+    <div class="tut-demo">Your goal: survive as long as possible and score points.</div>
+  </div>
+  <div class="tut-step" data-step="1">
+    <div class="tut-icon">🕹️</div>
+    <div class="tut-title">How to Move</div>
+    <div class="tut-desc">On <b>desktop</b>: use WASD or Arrow Keys. On <b>mobile</b>: drag the joystick in the bottom-left corner.</div>
+    <div class="tut-demo">You can also drag your finger anywhere on the game canvas to move directly.</div>
+  </div>
+  <div class="tut-step" data-step="2">
+    <div class="tut-icon">💀</div>
+    <div class="tut-title">Avoid Enemies</div>
+    <div class="tut-desc">Emoji enemies chase you. Getting hit costs <b>HP and years of life</b>. Lose all HP or reach age 80 — game over!</div>
+    <div class="tut-demo">💀 🕷️ 👻 🦂 🐍 🦇 🧟 💣 — enemies speed up each level!</div>
+  </div>
+  <div class="tut-step" data-step="3">
+    <div class="tut-icon">⭐</div>
+    <div class="tut-title">Collect Power-ups</div>
+    <div class="tut-desc"><b>⭐</b> Score &nbsp;|&nbsp; <b>💊</b> +25 HP &nbsp;|&nbsp; <b>⌛</b> -4 years &nbsp;|&nbsp; <b>💰</b> 2× score &nbsp;|&nbsp; <b>⚡</b> Speed boost &nbsp;|&nbsp; <b>⏪</b> Time rewind &nbsp;|&nbsp; <b>✨</b> Full restore!</div>
+    <div class="tut-demo">💡 Grab the 💰 coin BEFORE collecting ⭐ stars for maximum points!</div>
+  </div>
+  <div class="tut-step" data-step="4">
+    <div class="tut-icon">💥</div>
+    <div class="tut-title">Use Abilities Wisely</div>
+    <div class="tut-desc"><b>Dash</b>(-2yr) • <b>Freeze</b>(-5yr) • <b>Shield</b>(-3yr) • <b>Nova</b>(-8yr). Each ability costs precious years of your life!</div>
+    <div class="tut-demo">Press keys 1/2/3/4 on desktop. Tap buttons on mobile. Abilities share life — use sparingly!</div>
+  </div>
+  <div class="tut-step" data-step="5">
+    <div class="tut-icon">👑</div>
+    <div class="tut-title">Defeat The Reaper</div>
+    <div class="tut-desc">Survive <b>10 levels</b> to face The Reaper — a two-phase boss. At 40% HP it enrages and moves faster, shooting 3-way projectiles!</div>
+    <div class="tut-demo">Victory awaits those who conquer all 10 levels. Good luck, mortal! ⏳</div>
+  </div>
+  <!-- Navigation -->
+  <div class="tut-btns">
+    <button class="mbtn" style="padding:0.7rem 1.5rem;min-width:90px" id="tut-prev-btn" onclick="tutPrev()">← Back</button>
+    <button class="mbtn pri" style="padding:0.7rem 1.8rem" id="tut-next-btn" onclick="tutNext()">NEXT →</button>
+  </div>
+  <button class="back-btn" style="position:static;margin-top:1rem;font-size:0.75rem;opacity:0.5" onclick="closeTutorial()">Skip Tutorial</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══ RUNTIME SCRIPTS ══ -->
+<script>
+// ── BACKGROUND PARTICLES ──
+(function(){
+  var bc=document.getElementById('bg-canvas'),bx=bc.getContext('2d'),bp=[];
+  function rzb(){bc.width=window.innerWidth;bc.height=window.innerHeight;}
+  rzb(); window.addEventListener('resize',rzb);
+  for(var i=0;i<90;i++) bp.push({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,r:Math.random()*1.5+0.3,sp:Math.random()*0.35+0.08,op:Math.random()*0.6+0.1,fl:Math.random()*Math.PI*2,drift:( Math.random()-0.5)*0.2});
+  (function ab(){
+    bx.clearRect(0,0,bc.width,bc.height);
+    bp.forEach(function(p){
+      p.fl+=0.018; p.y-=p.sp; p.x+=p.drift;
+      if(p.y<-10)p.y=bc.height+10;
+      if(p.x<-10)p.x=bc.width+10;
+      if(p.x>bc.width+10)p.x=-10;
+      var a=p.op*(0.65+0.35*Math.sin(p.fl));
+      bx.beginPath();bx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      bx.fillStyle='rgba(201,168,76,'+a+')';bx.fill();
+    });
+    requestAnimationFrame(ab);
+  })();
+})();
+
+// ── KEYBOARD ──
+document.addEventListener('keydown',function(e){
+  if(!gRun||gPause)return;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].indexOf(e.key)>-1)e.preventDefault();
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')G.keys.l=true;
+  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')G.keys.r=true;
+  if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')G.keys.u=true;
+  if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')G.keys.d=true;
+  if(e.key==='Escape'){gPause?resumeGame():pauseGame();}
+  if(e.key==='1')useAbil('dash');
+  if(e.key==='2')useAbil('freeze');
+  if(e.key==='3')useAbil('shield');
+  if(e.key==='4')useAbil('nova');
+});
+document.addEventListener('keyup',function(e){
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')G.keys.l=false;
+  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')G.keys.r=false;
+  if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')G.keys.u=false;
+  if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')G.keys.d=false;
+});
+document.getElementById('game').addEventListener('mousedown',function(){if(gRun){var c=document.getElementById('gc');if(c)c.focus();}});
+
+// ── JOYSTICK ──
+var JY={a:false,bx:0,by:0,r:52,id:null};
+function joyStart(e){
+  if(!gRun||gPause)return;
+  var t=e.changedTouches[0],rc=document.getElementById('joy-wrap').getBoundingClientRect();
+  JY.a=true;JY.id=t.identifier;JY.bx=rc.left+rc.width/2;JY.by=rc.top+rc.height/2;
+  joyMove(e);e.preventDefault();
+}
+function joyMove(e){
+  if(!JY.a)return;
+  var t=null;
+  for(var i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===JY.id){t=e.changedTouches[i];break;}
+  if(!t)return;
+  var dx=t.clientX-JY.bx,dy=t.clientY-JY.by,d=Math.sqrt(dx*dx+dy*dy);
+  if(d>JY.r){dx=dx/d*JY.r;dy=dy/d*JY.r;}
+  var th=11;G.keys.l=dx<-th;G.keys.r=dx>th;G.keys.u=dy<-th;G.keys.d=dy>th;
+  var s=document.getElementById('joy-stick');if(s)s.style.transform='translate('+dx+'px,'+dy+'px)';
+  e.preventDefault();
+}
+function joyEnd(e){
+  for(var i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===JY.id){
+    JY.a=false;JY.id=null;G.keys.l=G.keys.r=G.keys.u=G.keys.d=false;
+    var s=document.getElementById('joy-stick');if(s)s.style.transform='translate(0,0)';break;
+  }e.preventDefault();
+}
+
+// ── CANVAS DRAG / MOUSE ──
+var cDrag=null,mDrag=null;
+(function(){
+  var c=document.getElementById('gc');
+  c.addEventListener('touchstart',function(e){if(!gRun||gPause)return;var t=e.touches[0];var jwr=document.getElementById('joy-wrap').getBoundingClientRect();if(t.clientX<jwr.right+20&&t.clientY>jwr.top-20)return;cDrag={x:t.clientX,y:t.clientY};e.preventDefault();},{passive:false});
+  c.addEventListener('touchmove',function(e){if(!cDrag||!gRun||gPause)return;var t=e.touches[0];G.px=Math.max(16,Math.min(canvas.width-16,G.px+(t.clientX-cDrag.x)));G.py=Math.max(70,Math.min(canvas.height-155,G.py+(t.clientY-cDrag.y)));cDrag={x:t.clientX,y:t.clientY};e.preventDefault();},{passive:false});
+  c.addEventListener('touchend',function(){cDrag=null;});
+  c.addEventListener('mousedown',function(e){if(!gRun||gPause)return;mDrag={x:e.clientX,y:e.clientY};c.focus();});
+  c.addEventListener('mousemove',function(e){if(!mDrag||!gRun||gPause)return;G.px=Math.max(16,Math.min(canvas.width-16,G.px+(e.clientX-mDrag.x)));G.py=Math.max(70,Math.min(canvas.height-155,G.py+(e.clientY-mDrag.y)));mDrag={x:e.clientX,y:e.clientY};});
+  c.addEventListener('mouseup',function(){mDrag=null;});
+  c.addEventListener('mouseleave',function(){mDrag=null;});
+})();
+
+// ── CANVAS RESIZE ──
+window.addEventListener('resize',function(){
+  if(gRun&&canvas){
+    var w=Math.min(480,window.innerWidth);
+    canvas.width=w;canvas.height=window.innerHeight;
+  }
+});
+
+// ── CLOSE DROPDOWN ON OUTSIDE CLICK ──
+document.addEventListener('click',function(e){if(!e.target.closest('#flag-btn'))closeDrop();});
+
+// ── AUTO-DETECT COUNTRY ──
+(function(){
+  try{
+    var tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+    var map={'Asia/Kolkata':'IN','Asia/Calcutta':'IN','Asia/Karachi':'PK','Asia/Dhaka':'BD','Asia/Kathmandu':'NP','Asia/Colombo':'LK','Asia/Dubai':'AE','Asia/Riyadh':'SA','America/New_York':'US','America/Chicago':'US','America/Los_Angeles':'US','Europe/London':'GB','Europe/Berlin':'DE','Europe/Paris':'FR','Asia/Tokyo':'JP','Asia/Shanghai':'CN','Asia/Seoul':'KR','Asia/Singapore':'SG','Australia/Sydney':'AU','Pacific/Auckland':'NZ','America/Sao_Paulo':'BR','America/Mexico_City':'MX','Europe/Moscow':'RU','Africa/Lagos':'NG','Africa/Nairobi':'KE','Africa/Johannesburg':'ZA'};
+    var iso=map[tz];
+    if(iso){var found=COUNTRIES.find(function(c){return c.i===iso;});if(found)pickC(COUNTRIES.indexOf(found));}
+  }catch(e){}
+  buildCList(COUNTRIES);
+})();
+
+// ── INIT ──
+loadAll();
+buildSkinGrid();
+if(user){
+  refreshMenuStats();
+  showScreen('menu');
+  // Show tutorial on very first play
+  if(!prefs.tutDone){ setTimeout(function(){ showTutorial(); }, 800); }
+} else {
+  showScreen('splash');
+}
+</script>
+</body>
+</html>
